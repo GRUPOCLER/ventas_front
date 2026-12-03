@@ -1,0 +1,12 @@
+/* Ajustes propios de CLER Ventas. Solo ASCII. */
+.vt-stack{display:flex;flex-direction:column;gap:var(--space-4)}
+.vt-row{display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:flex-end}
+.vt-grow{flex:1 1 auto}
+.vt-acciones{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.vt-nota{font-size:12px;line-height:16px;color:var(--ink-3)}
+.vt-barra{height:8px;border-radius:var(--radius-pill);background:var(--surface-sunken);overflow:hidden;min-width:90px}
+.vt-barra>span{display:block;height:100%;background:var(--accent)}
+.vt-celda-cumpl{display:flex;align-items:center;gap:var(--space-2)}
+.vt-zona td{background:var(--surface-sunken);font-weight:600}
+.vt-archivo{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap}
+.vt-chip{display:inline-block;margin:0 var(--space-1) var(--space-1) 0}
