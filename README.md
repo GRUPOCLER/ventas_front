@@ -9,6 +9,8 @@ Pantallas de reportes comerciales de Grupo CLER. Backend: repo `ventass` (FastAP
 - Vendedor: ve solo lo suyo. Jefe y admin: todo.
 
 ## Railway
+Sin Procfile: Railway detecta Vite, construye con `npm run build` y sirve `dist/` como sitio estatico. No agregar un Procfile con `npm`: la imagen final no trae Node.
+
 Variable `VITE_API_URL` = URL publica del backend (sin diagonal final). Se lee al construir, asi que si cambia hay que redesplegar.
 Despues, en el backend poner `CORS_ORIGINS` con la URL de este frontend.
 

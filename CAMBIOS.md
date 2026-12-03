@@ -1,3 +1,5 @@
 ## Primera version
 - Login, Cumplimiento de meta, Clientes por zona y Administracion (metas, catalogo, reglas, usuarios, conexion a Odoo).
 - Probado de punta a punta con navegador contra el backend (Odoo simulado): permisos por rol, cargas con errores, semaforo con palabras y vista movil.
+
+- Se quita el Procfile: Railway sirve el sitio estatico (la imagen final no trae npm). Se agrega package-lock.json.
