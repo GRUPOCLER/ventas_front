@@ -22,3 +22,8 @@ Nueva pestana: clientes que el vendedor atendio alguna vez y hoy tienen otro ven
 
 ## Reporte
 Nueva pestana Reporte: periodos por rango o meses sueltos, comparacion contra periodo anterior y/o anio anterior, version para Direccion General, Direccion Comercial o vendedor, tendencia, puente de variacion, tablas, acciones; imprimir/PDF y copiar resumen.
+
+## Revision de reportes, graficas y storytelling
+- Cada reporte abre con una conclusion en una frase (Titular) y una linea de para que sirve; chips con los filtros aplicados.
+- Filtros se aplican solos (con retardo al teclear); meses en listas en espanol; se conserva lo mostrado (atenuado) mientras carga; Reintentar en errores; la lista elegida se recuerda.
+- Graficas nuevas: barras horizontales con marca del periodo anterior, monto, peso y variacion en palabras (Categorias, Clientes por zona); avance contra meta (Cumplimiento); sparklines en KPI; tendencia con promedio, maximo/minimo y foco por teclado.

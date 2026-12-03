@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, useFiltros, FiltroVendedor, Segmentos, EstadoCumplimiento, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, useFiltros, useDatos, useRetardo, SelMes, FiltroVendedor, Segmentos, EstadoCumplimiento, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { Titular, Intro, Chips, Bullet } from './Graficas.jsx'
 
 function Fila({ nombre, f, equipo, sangria }) {
   return (
@@ -9,7 +10,7 @@ function Fila({ nombre, f, equipo, sangria }) {
       <td className="cl-num">{f.meta != null ? pesos(f.meta) : <span className="cl-muted">Sin meta</span>}</td>
       <td className="cl-num">{pesos(f.venta)}</td>
       <td className="cl-num">{num(f.piezas)}</td>
-      <td><div className="vt-celda-cumpl"><span className="cl-dato">{pct(f.cumplimiento)}</span><EstadoCumplimiento valor={f.cumplimiento} /></div></td>
+      <td><div className="vt-celda-cumpl"><span className="cl-dato">{pct(f.cumplimiento)}</span><EstadoCumplimiento valor={f.cumplimiento} /></div><Bullet valor={f.venta} meta={f.meta} /></td>
       <td className="cl-num">{pct(f.cumplimiento_sin_marcado)}</td>
       <td className="cl-num">{f.faltante != null ? pesos(f.faltante) : '-'}</td>
     </tr>
@@ -21,15 +22,8 @@ export default function Cumplimiento() {
   const periodo = f0.b, setPeriodo = x => setF({ b: x })
   const [notas, setNotas] = useState(true)
   const [ver, setVer] = useState('vendedor')
-  const [datos, setDatos] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    let vivo = true
-    setDatos(null); setError(null)
-    api.cumplimiento(periodo, f0.v.trim() || undefined, f0.e || undefined, notas).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
-    return () => { vivo = false }
-  }, [periodo, notas, f0.v, f0.e])
+  const ped = useRetardo({ p: periodo, v: f0.v.trim(), e: f0.e })
+  const { datos, error, cargando, reintentar } = useDatos(() => api.cumplimiento(ped.p, ped.v || undefined, ped.e || undefined, notas), [ped.p, ped.v, ped.e, notas])
 
   const filas = datos?.filas || []
   const filasCsv = (datos?.equipos || []).flatMap(e => e.vendedores.map(f => ({ ...f, equipo: e.equipo })))
@@ -38,6 +32,11 @@ export default function Cumplimiento() {
   const marcado = filas.reduce((s, f) => s + f.monto_marcado, 0)
   const conMeta = meta > 0
   const excl = Object.entries(datos?.excluido || {})
+  const conM = [...filas].filter(f => f.meta).sort((a, b) => b.cumplimiento - a.cumplimiento)
+  const rez = conM.filter(f => f.cumplimiento < 0.8)
+  const titular = datos && filas.length > 0 && (conMeta
+    ? `${nombrePeriodo(periodo)}: ${pct(venta / meta)} de la meta (${pesos(venta)} de ${pesos(meta)}). ${venta >= meta ? 'Meta cumplida.' : `Faltan ${pesos(meta - venta)}.`}${conM.length > 1 ? ` Va al frente ${conM[0].vendedor} (${pct(conM[0].cumplimiento)})${rez.length ? ` y ${rez.length === 1 ? 'está rezagado' : 'están rezagados'} ${rez.slice(0, 3).map(f => f.vendedor).join(', ')}${rez.length > 3 ? ' y otros' : ''}` : ''}.` : ''}`
+    : `${nombrePeriodo(periodo)}: ${pesos(venta)} de venta sin IVA. Falta cargar la meta para medir el cumplimiento.`)
 
   return (
     <div className="vt-stack">
@@ -49,8 +48,9 @@ export default function Cumplimiento() {
           { t: 'Cumplimiento sin ese monto', v: f => f.cumplimiento_sin_marcado }, { t: 'Faltante', v: f => f.faltante }], filasCsv)}>Exportar CSV</button>}
       </div>
 
+      <Intro>Qué tanto lleva cada vendedor de su meta del mes. La barra muestra el avance y la marca negra es la meta; el estado siempre va en palabras.</Intro>
       <div className="cl-filters">
-        <div className="cl-field"><label htmlFor="per">Mes de factura</label><input id="per" type="month" className="cl-input" value={periodo} onChange={e => e.target.value && setPeriodo(e.target.value)} /></div>
+        <SelMes id="per" etiqueta="Mes de factura" valor={periodo} onChange={setPeriodo} />
         <div className="cl-field">
           <label>Notas de crédito</label>
           <div className="cl-segmented" role="group" aria-label="Notas de crédito">
@@ -61,14 +61,15 @@ export default function Cumplimiento() {
         <FiltroVendedor f={f0} setF={setF} />
         <div className="cl-field"><label>Agrupar por</label><Segmentos etiqueta="Agrupar por" valor={ver} onChange={setVer} opciones={[['vendedor', 'Vendedor'], ['equipo', 'Equipo de ventas']]} /></div>
         <span className="cl-spacer" />
-        <span className="vt-nota">Facturas publicadas, subtotal sin IVA, por fecha de factura.</span>
       </div>
+      <Chips items={[nombrePeriodo(periodo), f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', notas ? 'Notas de crédito restadas' : 'Notas de crédito sin restar', 'Facturas publicadas, sin IVA', cargando && datos ? 'Actualizando...' : null]} />
 
-      {error && <Fallo error={error} />}
+      {error && <Fallo error={error} onReintentar={reintentar} />}
       {!datos && !error && <Cargando />}
       {datos && filas.length === 0 && <Vacio titulo="Sin ventas en este mes" texto={`No hay facturas publicadas en ${nombrePeriodo(periodo)} con los filtros actuales.`} />}
 
-      {datos && filas.length > 0 && <>
+      {datos && filas.length > 0 && <div className={'vt-stack' + (cargando ? ' vt-atenuado' : '')} aria-busy={cargando}>
+        <Titular texto={titular} />
         <div className="cl-kpis">
           <div className="cl-kpi"><div className="cl-kpi__label">Meta</div><div className="cl-kpi__value">{conMeta ? pesos(meta) : '-'}</div><div className="cl-kpi__note">{nombrePeriodo(periodo)}</div></div>
           <div className="cl-kpi"><div className="cl-kpi__label">Venta sin IVA</div><div className="cl-kpi__value">{pesos(venta)}</div><div className="cl-kpi__note">Incluye {pesos(marcado)} de flete u otros sin piezas</div></div>
@@ -89,7 +90,7 @@ export default function Cumplimiento() {
             </tbody>
           </table>
         </div>
-      </>}
+      </div>}
 
       {datos && (excl.length > 0 || datos.codigos_sin_categoria.length > 0) && (
         <div className="cl-card">

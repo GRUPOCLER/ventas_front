@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
-import { pesos, num, pct, nombrePeriodo, descargarCsv, useFiltros, FiltroVendedor, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, descargarCsv, useFiltros, useDatos, useRetardo, SelMes, FiltroVendedor, Cargando, Vacio, Fallo } from './ui.jsx'
+import { Titular, Intro, Chips, BarrasH, Delta, frasVar } from './Graficas.jsx'
 import Flujo from './Flujo.jsx'
 
 const ESTADO = { 'Nuevo': 'cl-badge--completado', 'Sin compra': 'cl-badge--error', 'Compra en ambos': 'cl-badge--neutro', 'Sin movimiento': 'cl-badge--neutro' }
@@ -10,18 +11,10 @@ export default function Categorias() {
   const [f0, setF] = useFiltros()
   const { a, b } = f0, vendedor = f0.v
   const setA = x => setF({ a: x }), setB = x => setF({ b: x }), setVendedor = x => setF({ v: x })
-  const [pedir, setPedir] = useState({ a: f0.a, b: f0.b, v: f0.v, e: f0.e })
-  const [vista, setVista] = useState('divisiones')
-  const [datos, setDatos] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    let vivo = true
-    if (vista === 'flujo') return
-    setDatos(null); setError(null)
-    api.categorias(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
-    return () => { vivo = false }
-  }, [pedir, vista === 'flujo'])
+  const [vista, setVista] = useState(() => sessionStorage.getItem('ventas.vistaCat') || 'divisiones')
+  const cambiarVista = (v) => { setVista(v); try { sessionStorage.setItem('ventas.vistaCat', v) } catch { /* sin almacenamiento */ } }
+  const pedir = useRetardo({ a: f0.a, b: f0.b, v: f0.v.trim(), e: f0.e })
+  const { datos, error, cargando, reintentar } = useDatos(() => api.categorias(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined), [pedir.a, pedir.b, pedir.v, pedir.e], vista !== 'flujo')
 
   const filas = datos?.[vista] || []
   const t = datos?.total
@@ -38,20 +31,28 @@ export default function Categorias() {
           { t: 'Variación', v: f => f.var_monto }, { t: '% de la venta', v: f => f.pct_b }], filas)}>Exportar CSV</button>}
       </div>
 
-      <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPedir({ a, b, v: vendedor.trim(), e: f0.e }) }}>
-        <div className="cl-field"><label htmlFor="ca">Periodo base</label><input id="ca" type="month" className="cl-input" value={a} onChange={e => e.target.value && setA(e.target.value)} /></div>
-        <div className="cl-field"><label htmlFor="cb">Periodo a comparar</label><input id="cb" type="month" className="cl-input" value={b} onChange={e => e.target.value && setB(e.target.value)} /></div>
+      <Intro>Qué se vende y en qué se movió contra el periodo base. Elige cómo agrupar; las barras muestran el monto actual y la marca negra lo que se vendió antes.</Intro>
+      <div className="cl-filters">
+        <SelMes id="ca" etiqueta="Periodo base" valor={a} onChange={setA} />
+        <SelMes id="cb" etiqueta="Periodo a comparar" valor={b} onChange={setB} />
         <FiltroVendedor f={f0} setF={setF} />
-        <button className="cl-btn cl-btn--primary">Consultar</button>
         <span className="cl-spacer" />
         <div className="cl-segmented" role="group" aria-label="Agrupar por">
-          {VISTAS.map(([k, n]) => <button key={k} type="button" aria-pressed={vista === k} onClick={() => setVista(k)}>{n}</button>)}
+          {VISTAS.map(([k, n]) => <button key={k} type="button" aria-pressed={vista === k} onClick={() => cambiarVista(k)}>{n}</button>)}
         </div>
-      </form>
+      </div>
+      <Chips items={[`${nombrePeriodo(a)} contra ${nombrePeriodo(b)}`, f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', cargando && datos && vista !== 'flujo' ? 'Actualizando...' : null]} />
 
       {vista === 'flujo' && <Flujo periodo={pedir.b} vendedor={pedir.v} equipo={pedir.e} />}
-      {vista !== 'flujo' && error && <Fallo error={error} />}
+      {vista !== 'flujo' && error && <Fallo error={error} onReintentar={reintentar} />}
       {vista !== 'flujo' && !datos && !error && <Cargando />}
+
+      {vista !== 'flujo' && t && filas.length > 0 && (() => {
+        const top = [...filas].sort((x, y) => y.monto_b - x.monto_b)[0]
+        const sube = [...filas].filter(x => x.monto_a > 0).sort((x, y) => (y.monto_b - y.monto_a) - (x.monto_b - x.monto_a))
+        const g = sube[0], c = sube[sube.length - 1]
+        return <Titular texto={`${nombrePeriodo(pedir.b)}: ${pesos(t.monto_b)}, ${frasVar(t.monto_a ? t.monto_b / t.monto_a - 1 : null, nombrePeriodo(pedir.a))}. ${top.nombre} pesa ${pct(top.pct_b)} de la venta.${g && g.monto_b > g.monto_a ? ` Más crece: ${g.nombre} (+${pesos(g.monto_b - g.monto_a)}).` : ''}${c && c !== g && c.monto_b < c.monto_a ? ` Más cae: ${c.nombre} (${pesos(c.monto_b - c.monto_a)}).` : ''}`} />
+      })()}
 
       {vista !== 'flujo' && t && <div className="cl-kpis">
         <div className="cl-kpi"><div className="cl-kpi__label">Venta {nombrePeriodo(pedir.a)}</div><div className="cl-kpi__value">{pesos(t.monto_a)}</div></div>
@@ -61,8 +62,13 @@ export default function Categorias() {
 
       {vista !== 'flujo' && datos && filas.length === 0 && <Vacio titulo="Sin ventas para mostrar" texto="Cambia los periodos o el vendedor." />}
 
+      {vista !== 'flujo' && filas.length > 0 && <div className={cargando ? 'vt-atenuado' : ''}>
+        <BarrasH titulo={`Venta por ${vista === 'marcas' ? 'marca' : vista === 'grupos' ? 'grupo de producto' : 'división'}`} etqActual={nombrePeriodo(pedir.b)} etqPrevio={nombrePeriodo(pedir.a)} total={t.monto_b}
+          filas={filas.map(f => ({ n: conDivision ? `${f.nombre} (${f.division})` : f.nombre, valor: f.monto_b, previo: f.monto_a }))} />
+      </div>}
+
       {vista !== 'flujo' && filas.length > 0 && (
-        <div className="cl-tablewrap">
+        <div className={'cl-tablewrap' + (cargando ? ' vt-atenuado' : '')}>
           <table className="cl-table">
             <thead><tr>{conDivision && <th>División</th>}<th>{conDivision ? 'Grupo' : vista === 'marcas' ? 'Marca' : 'División'}</th><th>Estado</th>
               <th className="cl-num">Pzs {pedir.a}</th><th className="cl-num">Pzs {pedir.b}</th><th className="cl-num">Monto {pedir.a}</th><th className="cl-num">Monto {pedir.b}</th><th className="cl-num">Variación</th><th className="cl-num">% venta</th></tr></thead>

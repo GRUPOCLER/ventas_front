@@ -52,7 +52,47 @@ export function ToastProvider({ children }) {
 
 export function Cargando() { return <div className="cl-empty"><div className="cl-skeleton" style={{ width: 180, margin: '0 auto' }} /></div> }
 export function Vacio({ titulo, texto }) { return <div className="cl-empty"><h3>{titulo}</h3><p>{texto}</p></div> }
-export function Fallo({ error }) { return <div className="cl-card" role="alert"><p className="cl-error">{error.message}</p></div> }
+export function Fallo({ error, onReintentar }) {
+  return <div className="cl-card vt-row" role="alert" style={{ alignItems: 'center' }}><p className="cl-error vt-grow">{error.message}</p>{onReintentar && <button type="button" className="cl-btn" onClick={onReintentar}>Reintentar</button>}</div>
+}
+
+// Carga de datos que conserva lo anterior (atenuado) mientras llega lo nuevo, y deja reintentar.
+export function useDatos(fn, deps, activo = true) {
+  const [s, setS] = useState({ datos: null, error: null, cargando: true })
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!activo) return
+    let vivo = true
+    setS(x => ({ ...x, error: null, cargando: true }))
+    fn().then(d => vivo && setS({ datos: d, error: null, cargando: false })).catch(e => vivo && setS(x => ({ ...x, error: e, cargando: false })))
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, n, activo])
+  return { ...s, reintentar: () => setN(x => x + 1) }
+}
+
+// Valor que se actualiza un instante despues de dejar de teclear (los filtros se aplican solos).
+export function useRetardo(v, ms = 350) {
+  const [d, setD] = useState(v)
+  const k = JSON.stringify(v)
+  useEffect(() => { const t = setTimeout(() => setD(v), ms); return () => clearTimeout(t) }, [k]) // eslint-disable-line react-hooks/exhaustive-deps
+  return d
+}
+
+// Mes y año en listas en español (el selector nativo sale en el idioma del navegador).
+export function SelMes({ id, etiqueta, valor, onChange }) {
+  const hoy = parseInt(periodoActual().slice(0, 4), 10)
+  const m = parseInt(valor.slice(5, 7), 10), a = parseInt(valor.slice(0, 4), 10)
+  const anios = Array.from({ length: 6 }, (_, i) => hoy - 4 + i)
+  return (
+    <div className="cl-field"><label htmlFor={id}>{etiqueta}</label>
+      <div className="vt-mes">
+        <select id={id} className="cl-input" value={m} onChange={e => onChange(`${a}-${String(e.target.value).padStart(2, '0')}`)}>{MESES.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
+        <select aria-label={etiqueta + ', año'} className="cl-input" value={a} onChange={e => onChange(`${e.target.value}-${valor.slice(5, 7)}`)}>{anios.map(x => <option key={x} value={x}>{x}</option>)}</select>
+      </div>
+    </div>
+  )
+}
 
 // Lista de problemas que devuelve el backend al rechazar una carga.
 export function ErroresCarga({ error }) {
