@@ -55,6 +55,7 @@ const q = (o) => '?' + Object.entries(o).filter(([, v]) => v !== undefined && v 
 export const api = {
   cumplimiento: (periodo, vendedor, notas_credito) => pedir('/api/reportes/cumplimiento' + q({ periodo, vendedor, notas_credito })),
   clientesZona: (periodo_a, periodo_b, vendedor, notas_credito) => pedir('/api/reportes/clientes-zona' + q({ periodo_a, periodo_b, vendedor, notas_credito })),
+  categorias: (periodo_a, periodo_b, vendedor, notas_credito) => pedir('/api/reportes/categorias' + q({ periodo_a, periodo_b, vendedor, notas_credito })),
   metas: (periodo) => pedir('/api/metas' + q({ periodo })),
   metasCargar: (archivo) => { const f = new FormData(); f.append('archivo', archivo); return pedir('/api/metas/cargar', { method: 'POST', body: f }) },
   metasPlantilla: () => pedir('/api/metas/plantilla', { blob: true }),

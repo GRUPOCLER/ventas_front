@@ -5,3 +5,6 @@
 - Se quita el Procfile: Railway sirve el sitio estatico (la imagen final no trae npm). Se agrega package-lock.json.
 
 - Si el servidor responde sin detalle, el mensaje ahora dice el codigo HTTP y que revisar (VITE_API_URL / dominio del backend).
+
+## Reporte Por categoria
+Nueva pestana "Por categoria": division, grupo de producto y marca, periodo base vs periodo a comparar, con total que cuadra contra Cumplimiento. El flete suma monto pero no piezas.

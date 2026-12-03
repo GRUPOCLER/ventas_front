@@ -4,6 +4,7 @@ import { login, getUser, cerrarSesion, esJefe, esAdmin } from './api.js'
 import { ToastProvider } from './ui.jsx'
 import Cumplimiento from './Cumplimiento.jsx'
 import ClientesZona from './ClientesZona.jsx'
+import Categorias from './Categorias.jsx'
 import Admin from './Admin.jsx'
 
 function Login({ alEntrar }) {
@@ -42,6 +43,7 @@ export default function App() {
         <nav className="cl-nav" aria-label="Principal">
           <NavLink to="/cumplimiento">Cumplimiento</NavLink>
           <NavLink to="/clientes">Clientes por zona</NavLink>
+          <NavLink to="/categorias">Por categoría</NavLink>
           {esJefe() && <NavLink to="/admin">Administración</NavLink>}
         </nav>
         <span className="cl-user">{user.nombre} ({user.rol})</span>
@@ -51,6 +53,7 @@ export default function App() {
         <Routes>
           <Route path="/cumplimiento" element={<Cumplimiento />} />
           <Route path="/clientes" element={<ClientesZona />} />
+          <Route path="/categorias" element={<Categorias />} />
           <Route path="/admin" element={esJefe() ? <Admin /> : <Navigate to="/cumplimiento" replace />} />
           <Route path="*" element={<Navigate to="/cumplimiento" replace />} />
         </Routes>
