@@ -36,6 +36,8 @@ async function pedir(ruta, opts = {}) {
   if (r.status === 401 && _token) { cerrarSesion(); window.location.reload() }
   if (!r.ok) {
     let d; try { d = (await r.json()).detail } catch { d = r.statusText }
+    // Sin detalle de la app: la respuesta viene de la plataforma (dominio o puerto mal apuntados, servicio caido).
+    if (!d) d = `El servidor respondió ${r.status} sin detalle. Revisa que VITE_API_URL apunte al backend y que el backend tenga dominio público.`
     throw new ErrorApi(r.status, d)
   }
   return opts.blob ? r.blob() : r.json()

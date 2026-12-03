@@ -3,3 +3,5 @@
 - Probado de punta a punta con navegador contra el backend (Odoo simulado): permisos por rol, cargas con errores, semaforo con palabras y vista movil.
 
 - Se quita el Procfile: Railway sirve el sitio estatico (la imagen final no trae npm). Se agrega package-lock.json.
+
+- Si el servidor responde sin detalle, el mensaje ahora dice el codigo HTTP y que revisar (VITE_API_URL / dominio del backend).
