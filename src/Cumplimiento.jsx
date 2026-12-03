@@ -4,7 +4,7 @@ import { pesos, num, pct, nombrePeriodo, periodoActual, EstadoCumplimiento, desc
 
 export default function Cumplimiento() {
   const [periodo, setPeriodo] = useState(periodoActual())
-  const [notas, setNotas] = useState(false)
+  const [notas, setNotas] = useState(true)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
 
