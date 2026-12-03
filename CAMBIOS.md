@@ -8,3 +8,6 @@
 
 ## Reporte Por categoria
 Nueva pestana "Por categoria": division, grupo de producto y marca, periodo base vs periodo a comparar, con total que cuadra contra Cumplimiento. El flete suma monto pero no piezas.
+
+## Clientes ya no asignados
+Nueva pestana: clientes que el vendedor atendio alguna vez y hoy tienen otro vendedor en Odoo, con resumen por zona y detalle.
