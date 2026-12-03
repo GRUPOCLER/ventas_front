@@ -61,6 +61,7 @@ export const api = {
   monitoreo: (periodo, vendedor, equipo, meses_hist, meses_sin) => pedir('/api/analitica/monitoreo' + q({ periodo, vendedor, equipo, meses_hist, meses_sin })),
   flujo: (periodo, vendedor, equipo, agrupar) => pedir('/api/analitica/flujo' + q({ periodo, vendedor, equipo, agrupar })),
   limpiarCache: () => pedir('/api/analitica/cache', { method: 'DELETE' }),
+  reporte: (periodos, comparar, audiencia, vendedor, equipo) => pedir('/api/analitica/reporte' + q({ periodos, comparar, audiencia, vendedor, equipo })),
   metas: (periodo) => pedir('/api/metas' + q({ periodo })),
   metasCargar: (archivo) => { const f = new FormData(); f.append('archivo', archivo); return pedir('/api/metas/cargar', { method: 'POST', body: f }) },
   metasPlantilla: () => pedir('/api/metas/plantilla', { blob: true }),

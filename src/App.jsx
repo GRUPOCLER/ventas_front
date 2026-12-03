@@ -5,6 +5,7 @@ import { ToastProvider } from './ui.jsx'
 import Cumplimiento from './Cumplimiento.jsx'
 import Clientes from './Clientes.jsx'
 import Monitoreo from './Monitoreo.jsx'
+import Reporte from './Reporte.jsx'
 import Categorias from './Categorias.jsx'
 import Admin from './Admin.jsx'
 
@@ -46,6 +47,7 @@ export default function App() {
           <NavLink to="/cumplimiento">Cumplimiento</NavLink>
           <NavLink to="/clientes">Clientes</NavLink>
           <NavLink to="/categorias">Categorías y flujo</NavLink>
+          <NavLink to="/reporte">Reporte</NavLink>
           {esJefe() && <NavLink to="/admin">Administración</NavLink>}
         </nav>
         <span className="cl-user">{user.nombre} ({user.rol})</span>
@@ -57,6 +59,7 @@ export default function App() {
           <Route path="/cumplimiento" element={<Cumplimiento />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/categorias" element={<Categorias />} />
+          <Route path="/reporte" element={<Reporte />} />
           <Route path="/ya-no-asignados" element={<Navigate to="/clientes" replace />} />
           <Route path="/admin" element={esJefe() ? <Admin /> : <Navigate to="/monitoreo" replace />} />
           <Route path="*" element={<Navigate to="/monitoreo" replace />} />

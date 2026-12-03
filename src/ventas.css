@@ -26,3 +26,31 @@
 .cl-kpi__value{font-size:clamp(22px,5.5vw,32px);overflow-wrap:anywhere}
 .cl-segmented{flex-wrap:wrap;max-width:100%}
 .cl-field .cl-segmented{flex-wrap:nowrap;white-space:nowrap}
+
+.vt-leyenda{display:flex;gap:var(--space-4);flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-bottom:var(--space-2)}
+.vt-check{display:inline-flex;align-items:center;gap:var(--space-2);min-height:36px;cursor:pointer;color:var(--ink-1)}
+.vt-check input{width:18px;height:18px}
+.vt-reporte{display:flex;flex-direction:column;gap:var(--space-5);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg,12px);padding:var(--space-6)}
+.vt-rep-sup{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.vt-titular{font-size:28px;line-height:34px;margin:var(--space-2) 0;color:var(--ink-1)}
+.vt-resumen{font-size:16px;line-height:24px;color:var(--ink-2);margin:0 0 var(--space-2)}
+.vt-seccion{display:flex;flex-direction:column;gap:var(--space-3)}
+.vt-seccion h2{font-size:18px;margin:0}
+.vt-mensajes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-3)}
+.vt-mensaje h3{font-size:15px;margin:var(--space-2) 0 var(--space-1)}
+.vt-mensaje p{margin:0;line-height:22px;color:var(--ink-2)}
+.vt-delta{font-size:12px;color:var(--ink-2);margin-top:var(--space-1)}
+.vt-metodologia{border-top:1px solid var(--border);padding-top:var(--space-3);color:var(--ink-3);font-size:12px}
+.vt-metodologia h2{font-size:13px;margin:0 0 var(--space-1)}
+.vt-metodologia ul{margin:0;padding-left:18px}
+@media print{
+  .cl-topbar,.no-print,.cl-toasts{display:none!important}
+  body,.cl-page{background:#fff!important}
+  .cl-page{padding:0!important;max-width:none!important}
+  .vt-reporte{border:0!important;padding:0!important;gap:14px}
+  .vt-seccion,.cl-kpi,.vt-mensaje,tr{break-inside:avoid}
+  .vt-titular{font-size:22px;line-height:28px}
+  .cl-tablewrap{overflow:visible!important;box-shadow:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{margin:12mm}
+}

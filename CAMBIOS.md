@@ -19,3 +19,6 @@ Nueva pestana: clientes que el vendedor atendio alguna vez y hoy tienen otro ven
 ## Filtros de equipo y vendedor
 - Equipo de ventas y vendedor como listas desplegables (jefe/admin); "Otro" permite escribir un vendedor que ya no esta activo.
 - Cumplimiento se puede agrupar por vendedor o por equipo; el Sankey tambien (primera columna Equipo o Vendedor).
+
+## Reporte
+Nueva pestana Reporte: periodos por rango o meses sueltos, comparacion contra periodo anterior y/o anio anterior, version para Direccion General, Direccion Comercial o vendedor, tendencia, puente de variacion, tablas, acciones; imprimir/PDF y copiar resumen.
