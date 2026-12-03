@@ -1,22 +1,38 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, useFiltros, EstadoCumplimiento, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, useFiltros, FiltroVendedor, Segmentos, EstadoCumplimiento, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+
+function Fila({ nombre, f, equipo, sangria }) {
+  return (
+    <tr className={equipo ? 'vt-zona' : ''}>
+      <td style={sangria ? { paddingLeft: 28 } : undefined}>{nombre}</td>
+      <td className="cl-num">{f.meta != null ? pesos(f.meta) : <span className="cl-muted">Sin meta</span>}</td>
+      <td className="cl-num">{pesos(f.venta)}</td>
+      <td className="cl-num">{num(f.piezas)}</td>
+      <td><div className="vt-celda-cumpl"><span className="cl-dato">{pct(f.cumplimiento)}</span><EstadoCumplimiento valor={f.cumplimiento} /></div></td>
+      <td className="cl-num">{pct(f.cumplimiento_sin_marcado)}</td>
+      <td className="cl-num">{f.faltante != null ? pesos(f.faltante) : '-'}</td>
+    </tr>
+  )
+}
 
 export default function Cumplimiento() {
   const [f0, setF] = useFiltros()
   const periodo = f0.b, setPeriodo = x => setF({ b: x })
   const [notas, setNotas] = useState(true)
+  const [ver, setVer] = useState('vendedor')
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     let vivo = true
     setDatos(null); setError(null)
-    api.cumplimiento(periodo, undefined, notas).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
+    api.cumplimiento(periodo, f0.v.trim() || undefined, f0.e || undefined, notas).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
     return () => { vivo = false }
-  }, [periodo, notas])
+  }, [periodo, notas, f0.v, f0.e])
 
   const filas = datos?.filas || []
+  const filasCsv = (datos?.equipos || []).flatMap(e => e.vendedores.map(f => ({ ...f, equipo: e.equipo })))
   const meta = filas.reduce((s, f) => s + (f.meta || 0), 0)
   const venta = filas.reduce((s, f) => s + f.venta, 0)
   const marcado = filas.reduce((s, f) => s + f.monto_marcado, 0)
@@ -28,9 +44,9 @@ export default function Cumplimiento() {
       <div className="cl-pagehead">
         <h1>Cumplimiento de meta</h1>
         {datos && filas.length > 0 && <button className="cl-btn" onClick={() => descargarCsv(`cumplimiento_${periodo}.csv`, [
-          { t: 'Vendedor', v: f => f.vendedor }, { t: 'Meta', v: f => f.meta }, { t: 'Venta sin IVA', v: f => f.venta }, { t: 'Piezas', v: f => f.piezas },
+          { t: 'Equipo', v: f => f.equipo || '' }, { t: 'Vendedor', v: f => f.vendedor }, { t: 'Meta', v: f => f.meta }, { t: 'Venta sin IVA', v: f => f.venta }, { t: 'Piezas', v: f => f.piezas },
           { t: 'Cumplimiento', v: f => f.cumplimiento }, { t: 'Monto de conceptos sin piezas (flete)', v: f => f.monto_marcado },
-          { t: 'Cumplimiento sin ese monto', v: f => f.cumplimiento_sin_marcado }, { t: 'Faltante', v: f => f.faltante }], filas)}>Exportar CSV</button>}
+          { t: 'Cumplimiento sin ese monto', v: f => f.cumplimiento_sin_marcado }, { t: 'Faltante', v: f => f.faltante }], filasCsv)}>Exportar CSV</button>}
       </div>
 
       <div className="cl-filters">
@@ -42,6 +58,8 @@ export default function Cumplimiento() {
             <button aria-pressed={notas} onClick={() => setNotas(true)}>Restar</button>
           </div>
         </div>
+        <FiltroVendedor f={f0} setF={setF} />
+        <div className="cl-field"><label>Agrupar por</label><Segmentos etiqueta="Agrupar por" valor={ver} onChange={setVer} opciones={[['vendedor', 'Vendedor'], ['equipo', 'Equipo de ventas']]} /></div>
         <span className="cl-spacer" />
         <span className="vt-nota">Facturas publicadas, subtotal sin IVA, por fecha de factura.</span>
       </div>
@@ -60,19 +78,14 @@ export default function Cumplimiento() {
 
         <div className="cl-tablewrap">
           <table className="cl-table">
-            <thead><tr><th>Vendedor</th><th className="cl-num">Meta</th><th className="cl-num">Venta sin IVA</th><th className="cl-num">Piezas</th><th>Cumplimiento</th><th className="cl-num">Sin flete</th><th className="cl-num">Faltante</th></tr></thead>
+            <thead><tr><th>{ver === 'equipo' ? 'Equipo / vendedor' : 'Vendedor'}</th><th className="cl-num">Meta</th><th className="cl-num">Venta sin IVA</th><th className="cl-num">Piezas</th><th>Cumplimiento</th><th className="cl-num">Sin flete</th><th className="cl-num">Faltante</th></tr></thead>
             <tbody>
-              {filas.map(f => (
-                <tr key={f.vendedor}>
-                  <td>{f.vendedor}</td>
-                  <td className="cl-num">{f.meta != null ? pesos(f.meta) : <span className="cl-muted">Sin meta</span>}</td>
-                  <td className="cl-num">{pesos(f.venta)}</td>
-                  <td className="cl-num">{num(f.piezas)}</td>
-                  <td><div className="vt-celda-cumpl"><span className="cl-dato">{pct(f.cumplimiento)}</span><EstadoCumplimiento valor={f.cumplimiento} /></div></td>
-                  <td className="cl-num">{pct(f.cumplimiento_sin_marcado)}</td>
-                  <td className="cl-num">{f.faltante != null ? pesos(f.faltante) : '-'}</td>
-                </tr>
-              ))}
+              {ver === 'vendedor' && filas.map(f => <Fila key={f.vendedor} nombre={f.vendedor} f={f} />)}
+              {ver === 'equipo' && (datos.equipos || []).map(e => (
+                <Fragment key={e.equipo}>
+                  <Fila nombre={`${e.equipo} (${e.vendedores.length} vendedor${e.vendedores.length === 1 ? '' : 'es'})`} f={e} equipo />
+                  {e.vendedores.map(f => <Fila key={e.equipo + f.vendedor} nombre={f.vendedor} f={f} sangria />)}
+                </Fragment>))}
             </tbody>
           </table>
         </div>

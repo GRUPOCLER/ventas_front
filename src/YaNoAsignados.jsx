@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, useFiltros, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, useFiltros, FiltroVendedor, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
 
 const ESTADO = { 'Nuevo': 'cl-badge--completado', 'Sin compra': 'cl-badge--error', 'Compra en ambos': 'cl-badge--neutro', 'Sin movimiento': 'cl-badge--neutro' }
 
@@ -39,11 +39,11 @@ export default function YaNoAsignados() {
       <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPedir({ a, b, v: vendedor.trim() }) }}>
         <div className="cl-field"><label htmlFor="ya">Periodo base</label><input id="ya" type="month" className="cl-input" value={a} onChange={e => e.target.value && setA(e.target.value)} /></div>
         <div className="cl-field"><label htmlFor="yb">Periodo a comparar</label><input id="yb" type="month" className="cl-input" value={b} onChange={e => e.target.value && setB(e.target.value)} /></div>
-        {jefe && <div className="cl-field"><label htmlFor="yv">Vendedor (nombre en Odoo)</label><input id="yv" className="cl-input" value={vendedor} onChange={e => setVendedor(e.target.value)} placeholder="Ej. Edgar Murillo" required /></div>}
+        <FiltroVendedor f={f0} setF={setF} requerido permitirOtro conEquipo={false} />
         <button className="cl-btn cl-btn--primary">Consultar</button>
       </form>
 
-      {jefe && !pedir && <Vacio titulo="Elige un vendedor" texto="Escribe el nombre como aparece en Odoo y consulta." />}
+      {jefe && !pedir && <Vacio titulo="Elige un vendedor" texto="Elige un vendedor de la lista y pulsa Consultar." />}
       {error && <Fallo error={error} />}
       {!datos && !error && (!jefe || pedir) && <Cargando />}
 

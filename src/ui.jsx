@@ -1,4 +1,5 @@
-import { useState, useCallback, useMemo, createContext, useContext } from 'react'
+import { useState, useEffect, useCallback, useMemo, createContext, useContext } from 'react'
+import { api, esJefe } from './api.js'
 
 export const pesos = (n) => n == null ? '-' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(n)
 export const num = (n) => n == null ? '-' : new Intl.NumberFormat('es-MX', { maximumFractionDigits: 1 }).format(n)
@@ -70,7 +71,7 @@ export function useFiltros() {
   const [f, setF] = useState(() => {
     let g = {}
     try { g = JSON.parse(sessionStorage.getItem('ventas.filtros')) || {} } catch { /* sin datos guardados */ }
-    return { b: periodoActual(), a: mismoMesAnioAnterior(periodoActual()), v: '', ...g }
+    return { b: periodoActual(), a: mismoMesAnioAnterior(periodoActual()), v: '', e: '', ...g }
   })
   const set = useCallback((patch) => setF(x => {
     const n = { ...x, ...patch }
@@ -134,5 +135,52 @@ export function Tabla({ columnas, filas, buscar = true, vacio = 'Sin resultados.
         {vista.length > limite && <button type="button" className="cl-btn" onClick={() => setLimite(l => l + tope)}>Mostrar {Math.min(tope, vista.length - limite)} más</button>}
       </div>
     </div>
+  )
+}
+
+
+// Listas de vendedores y equipos para los filtros (se piden una vez por sesion).
+let _listas = null
+function useListas() {
+  const [l, setL] = useState(_listas)
+  useEffect(() => {
+    if (_listas) return
+    let vivo = true
+    api.filtros().then(d => { _listas = d; vivo && setL(d) }).catch(() => vivo && setL({ vendedores: [], equipos: [], fallo: true }))
+    return () => { vivo = false }
+  }, [])
+  return l
+}
+
+// Filtros de equipo de ventas y vendedor como listas desplegables (solo jefe/admin; el vendedor siempre ve lo suyo).
+// requerido: sin opcion "Todos". permitirOtro: deja escribir un nombre que no este en la lista (p. ej. alguien que ya no vende).
+export function FiltroVendedor({ f, setF, requerido = false, conEquipo = true, permitirOtro = false }) {
+  const l = useListas()
+  const [otro, setOtro] = useState(false)
+  if (!esJefe()) return null
+  const equipos = l?.equipos || []
+  const lista = (l?.vendedores || []).filter(v => !f.e || v.equipo === f.e)
+  const hay = lista.some(v => v.nombre === f.v)
+  const modoTexto = l?.fallo || otro || (f.v && !hay && l && !f.e)
+  return (
+    <>
+      {conEquipo && equipos.length > 0 && (
+        <div className="cl-field"><label htmlFor="fe">Equipo de ventas</label>
+          <select id="fe" className="cl-input" value={f.e} onChange={e => setF({ e: e.target.value, v: '' })}>
+            <option value="">Todos los equipos</option>{equipos.map(x => <option key={x} value={x}>{x}</option>)}
+          </select></div>
+      )}
+      <div className="cl-field"><label htmlFor="fv">Vendedor</label>
+        {modoTexto
+          ? <input id="fv" className="cl-input" value={f.v} onChange={e => setF({ v: e.target.value })} placeholder="Nombre como aparece en Odoo" required={requerido} />
+          : <select id="fv" className="cl-input" value={f.v} disabled={!l} required={requerido}
+              onChange={e => e.target.value === '__otro__' ? (setOtro(true), setF({ v: '' })) : setF({ v: e.target.value })}>
+              {!requerido && <option value="">{l ? 'Todos los vendedores' : 'Cargando...'}</option>}
+              {requerido && <option value="">Elige un vendedor</option>}
+              {lista.map(v => <option key={v.nombre} value={v.nombre}>{v.nombre}{!f.e && v.equipo ? ` (${v.equipo})` : ''}</option>)}
+              {permitirOtro && <option value="__otro__">Otro (escribir nombre)...</option>}
+            </select>}
+      </div>
+    </>
   )
 }

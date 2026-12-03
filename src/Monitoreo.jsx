@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, descargarCsv, useFiltros, Segmentos, Tabla, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, descargarCsv, useFiltros, FiltroVendedor, Segmentos, Tabla, Cargando, Vacio, Fallo } from './ui.jsx'
 
 const SEV = { alta: ['Alta', 'cl-badge--error'], media: ['Media', 'cl-badge--pendiente'], baja: ['Baja', 'cl-badge--neutro'] }
 const TIPO = { venta_vendedor: 'Venta fuera de lo normal', cliente_pico: 'Compra atípica de cliente', notas_credito: 'Notas de crédito altas', sin_categoria: 'Catálogo incompleto',
@@ -39,7 +39,7 @@ const Kpi = ({ t, v, nota }) => <div className="cl-kpi"><div className="cl-kpi__
 
 export default function Monitoreo() {
   const [f0, setF] = useFiltros()
-  const [pedir, setPedir] = useState({ p: f0.b, v: f0.v, h: 6, s: 2 })
+  const [pedir, setPedir] = useState({ p: f0.b, v: f0.v, e: f0.e, h: 6, s: 2 })
   const [form, setForm] = useState({ h: 6, s: 2 })
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
@@ -48,7 +48,7 @@ export default function Monitoreo() {
   useEffect(() => {
     let vivo = true
     setDatos(null); setError(null)
-    api.monitoreo(pedir.p, pedir.v || undefined, pedir.h, pedir.s).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
+    api.monitoreo(pedir.p, pedir.v || undefined, pedir.e || undefined, pedir.h, pedir.s).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
     return () => { vivo = false }
   }, [pedir])
 
@@ -74,9 +74,9 @@ export default function Monitoreo() {
         {lista?.filas.length > 0 && <button className="cl-btn" onClick={() => descargarCsv(`monitoreo_${vista}_${pedir.p}.csv`, lista.cols.map(c => ({ t: c.t, v: r => (c.v ? c.v(r) : r[c.k]) })), lista.filas)}>Exportar CSV</button>}
       </div>
 
-      <form className="cl-filters" onSubmit={e => { e.preventDefault(); setF({ b: f0.b, v: f0.v }); setPedir({ p: f0.b, v: f0.v.trim(), h: form.h, s: form.s }) }}>
+      <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPedir({ p: f0.b, v: f0.v.trim(), e: f0.e, h: form.h, s: form.s }) }}>
         <div className="cl-field"><label htmlFor="mp">Mes a revisar</label><input id="mp" type="month" className="cl-input" value={f0.b} onChange={e => e.target.value && setF({ b: e.target.value })} /></div>
-        {esJefe() && <div className="cl-field"><label htmlFor="mv">Vendedor (nombre en Odoo)</label><input id="mv" className="cl-input" value={f0.v} onChange={e => setF({ v: e.target.value })} placeholder="Todos" /></div>}
+        <FiltroVendedor f={f0} setF={setF} />
         <div className="cl-field"><label htmlFor="mh">Historial</label><select id="mh" className="cl-input" value={form.h} onChange={e => setForm({ ...form, h: +e.target.value })}><option value={6}>6 meses</option><option value={9}>9 meses</option><option value={12}>12 meses</option></select></div>
         <div className="cl-field"><label htmlFor="ms">Sin compra desde hace</label><select id="ms" className="cl-input" value={form.s} onChange={e => setForm({ ...form, s: +e.target.value })}><option value={2}>2 meses</option><option value={3}>3 meses</option><option value={4}>4 meses</option></select></div>
         <button className="cl-btn cl-btn--primary">Actualizar</button>

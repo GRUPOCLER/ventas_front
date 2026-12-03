@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, descargarCsv, useFiltros, Cargando, Vacio, Fallo } from './ui.jsx'
+import { api } from './api.js'
+import { pesos, num, pct, nombrePeriodo, descargarCsv, useFiltros, FiltroVendedor, Cargando, Vacio, Fallo } from './ui.jsx'
 import Flujo from './Flujo.jsx'
 
 const ESTADO = { 'Nuevo': 'cl-badge--completado', 'Sin compra': 'cl-badge--error', 'Compra en ambos': 'cl-badge--neutro', 'Sin movimiento': 'cl-badge--neutro' }
@@ -10,7 +10,7 @@ export default function Categorias() {
   const [f0, setF] = useFiltros()
   const { a, b } = f0, vendedor = f0.v
   const setA = x => setF({ a: x }), setB = x => setF({ b: x }), setVendedor = x => setF({ v: x })
-  const [pedir, setPedir] = useState({ a: f0.a, b: f0.b, v: f0.v })
+  const [pedir, setPedir] = useState({ a: f0.a, b: f0.b, v: f0.v, e: f0.e })
   const [vista, setVista] = useState('divisiones')
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
@@ -19,7 +19,7 @@ export default function Categorias() {
     let vivo = true
     if (vista === 'flujo') return
     setDatos(null); setError(null)
-    api.categorias(pedir.a, pedir.b, pedir.v || undefined).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
+    api.categorias(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
     return () => { vivo = false }
   }, [pedir, vista === 'flujo'])
 
@@ -38,10 +38,10 @@ export default function Categorias() {
           { t: 'Variación', v: f => f.var_monto }, { t: '% de la venta', v: f => f.pct_b }], filas)}>Exportar CSV</button>}
       </div>
 
-      <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPedir({ a, b, v: vendedor.trim() }) }}>
+      <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPedir({ a, b, v: vendedor.trim(), e: f0.e }) }}>
         <div className="cl-field"><label htmlFor="ca">Periodo base</label><input id="ca" type="month" className="cl-input" value={a} onChange={e => e.target.value && setA(e.target.value)} /></div>
         <div className="cl-field"><label htmlFor="cb">Periodo a comparar</label><input id="cb" type="month" className="cl-input" value={b} onChange={e => e.target.value && setB(e.target.value)} /></div>
-        {esJefe() && <div className="cl-field"><label htmlFor="cv">Vendedor (nombre en Odoo)</label><input id="cv" className="cl-input" value={vendedor} onChange={e => setVendedor(e.target.value)} placeholder="Todos" /></div>}
+        <FiltroVendedor f={f0} setF={setF} />
         <button className="cl-btn cl-btn--primary">Consultar</button>
         <span className="cl-spacer" />
         <div className="cl-segmented" role="group" aria-label="Agrupar por">
@@ -49,7 +49,7 @@ export default function Categorias() {
         </div>
       </form>
 
-      {vista === 'flujo' && <Flujo periodo={pedir.b} vendedor={pedir.v} />}
+      {vista === 'flujo' && <Flujo periodo={pedir.b} vendedor={pedir.v} equipo={pedir.e} />}
       {vista !== 'flujo' && error && <Fallo error={error} />}
       {vista !== 'flujo' && !datos && !error && <Cargando />}
 

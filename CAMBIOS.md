@@ -15,3 +15,7 @@ Nueva pestana: clientes que el vendedor atendio alguna vez y hoy tienen otro ven
 ## Monitoreo, Sankey y navegacion
 - Pestana Monitoreo (KPIs, tendencia, listas de clientes y alertas), Flujo Sankey dentro de Categorias, Clientes agrupa Por zona y Ya no asignados.
 - Filtros compartidos entre pestanas (sessionStorage), Tabla con busqueda/orden/mostrar mas, segmentos de 36 px.
+
+## Filtros de equipo y vendedor
+- Equipo de ventas y vendedor como listas desplegables (jefe/admin); "Otro" permite escribir un vendedor que ya no esta activo.
+- Cumplimiento se puede agrupar por vendedor o por equipo; el Sankey tambien (primera columna Equipo o Vendedor).

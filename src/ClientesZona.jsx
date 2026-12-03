@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, useFiltros, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { api } from './api.js'
+import { pesos, num, pct, nombrePeriodo, useFiltros, FiltroVendedor, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
 
 const ESTADO = { 'Nuevo': 'cl-badge--completado', 'Sin compra': 'cl-badge--error', 'Compra en ambos': 'cl-badge--neutro' }
 
@@ -8,7 +8,7 @@ export default function ClientesZona() {
   const [f0, setF] = useFiltros()
   const { a, b } = f0, vendedor = f0.v
   const setA = x => setF({ a: x }), setB = x => setF({ b: x }), setVendedor = x => setF({ v: x })
-  const [pedir, setPedir] = useState({ a: f0.a, b: f0.b, v: f0.v })
+  const [pedir, setPedir] = useState({ a: f0.a, b: f0.b, v: f0.v, e: f0.e })
   const [filtro, setFiltro] = useState('todos')
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
@@ -16,7 +16,7 @@ export default function ClientesZona() {
   useEffect(() => {
     let vivo = true
     setDatos(null); setError(null)
-    api.clientesZona(pedir.a, pedir.b, pedir.v || undefined).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
+    api.clientesZona(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
     return () => { vivo = false }
   }, [pedir])
 
@@ -35,10 +35,10 @@ export default function ClientesZona() {
           { t: 'Variación', v: f => f.var_monto }, { t: 'Diferencia de monto', v: f => f.dif_monto }], filas)}>Exportar CSV</button>}
       </div>
 
-      <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPedir({ a, b, v: vendedor.trim() }) }}>
+      <form className="cl-filters" onSubmit={e => { e.preventDefault(); setPedir({ a, b, v: vendedor.trim(), e: f0.e }) }}>
         <div className="cl-field"><label htmlFor="pa">Periodo base</label><input id="pa" type="month" className="cl-input" value={a} onChange={e => e.target.value && setA(e.target.value)} /></div>
         <div className="cl-field"><label htmlFor="pb">Periodo a comparar</label><input id="pb" type="month" className="cl-input" value={b} onChange={e => e.target.value && setB(e.target.value)} /></div>
-        {esJefe() && <div className="cl-field"><label htmlFor="pv">Vendedor (nombre en Odoo)</label><input id="pv" className="cl-input" value={vendedor} onChange={e => setVendedor(e.target.value)} placeholder="Todos" /></div>}
+        <FiltroVendedor f={f0} setF={setF} />
         <button className="cl-btn cl-btn--primary">Consultar</button>
         <span className="cl-spacer" />
         <div className="cl-segmented" role="group" aria-label="Mostrar">
