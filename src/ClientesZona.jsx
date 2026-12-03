@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, periodoActual, mismoMesAnioAnterior, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, useFiltros, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
 
 const ESTADO = { 'Nuevo': 'cl-badge--completado', 'Sin compra': 'cl-badge--error', 'Compra en ambos': 'cl-badge--neutro' }
 
 export default function ClientesZona() {
-  const [b, setB] = useState(periodoActual())
-  const [a, setA] = useState(mismoMesAnioAnterior(periodoActual()))
-  const [vendedor, setVendedor] = useState('')
-  const [pedir, setPedir] = useState({ a: mismoMesAnioAnterior(periodoActual()), b: periodoActual(), v: '' })
+  const [f0, setF] = useFiltros()
+  const { a, b } = f0, vendedor = f0.v
+  const setA = x => setF({ a: x }), setB = x => setF({ b: x }), setVendedor = x => setF({ v: x })
+  const [pedir, setPedir] = useState({ a: f0.a, b: f0.b, v: f0.v })
   const [filtro, setFiltro] = useState('todos')
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)

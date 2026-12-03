@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, periodoActual, EstadoCumplimiento, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, useFiltros, EstadoCumplimiento, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
 
 export default function Cumplimiento() {
-  const [periodo, setPeriodo] = useState(periodoActual())
+  const [f0, setF] = useFiltros()
+  const periodo = f0.b, setPeriodo = x => setF({ b: x })
   const [notas, setNotas] = useState(true)
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)

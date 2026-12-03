@@ -1,25 +1,27 @@
 import { useEffect, useState } from 'react'
 import { api, esJefe } from './api.js'
-import { pesos, num, pct, nombrePeriodo, periodoActual, mismoMesAnioAnterior, descargarCsv, Cargando, Vacio, Fallo } from './ui.jsx'
+import { pesos, num, pct, nombrePeriodo, descargarCsv, useFiltros, Cargando, Vacio, Fallo } from './ui.jsx'
+import Flujo from './Flujo.jsx'
 
 const ESTADO = { 'Nuevo': 'cl-badge--completado', 'Sin compra': 'cl-badge--error', 'Compra en ambos': 'cl-badge--neutro', 'Sin movimiento': 'cl-badge--neutro' }
-const VISTAS = [['divisiones', 'Por división'], ['grupos', 'Por grupo de producto'], ['marcas', 'Por marca']]
+const VISTAS = [['divisiones', 'Por división'], ['grupos', 'Por grupo de producto'], ['marcas', 'Por marca'], ['flujo', 'Flujo (Sankey)']]
 
 export default function Categorias() {
-  const [b, setB] = useState(periodoActual())
-  const [a, setA] = useState(mismoMesAnioAnterior(periodoActual()))
-  const [vendedor, setVendedor] = useState('')
-  const [pedir, setPedir] = useState({ a: mismoMesAnioAnterior(periodoActual()), b: periodoActual(), v: '' })
+  const [f0, setF] = useFiltros()
+  const { a, b } = f0, vendedor = f0.v
+  const setA = x => setF({ a: x }), setB = x => setF({ b: x }), setVendedor = x => setF({ v: x })
+  const [pedir, setPedir] = useState({ a: f0.a, b: f0.b, v: f0.v })
   const [vista, setVista] = useState('divisiones')
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     let vivo = true
+    if (vista === 'flujo') return
     setDatos(null); setError(null)
     api.categorias(pedir.a, pedir.b, pedir.v || undefined).then(d => vivo && setDatos(d)).catch(e => vivo && setError(e))
     return () => { vivo = false }
-  }, [pedir])
+  }, [pedir, vista === 'flujo'])
 
   const filas = datos?.[vista] || []
   const t = datos?.total
@@ -29,7 +31,7 @@ export default function Categorias() {
     <div className="vt-stack">
       <div className="cl-pagehead">
         <h1>Ventas por categoría</h1>
-        {filas.length > 0 && <button className="cl-btn" onClick={() => descargarCsv(`categorias_${vista}_${pedir.a}_vs_${pedir.b}.csv`, [
+        {vista !== 'flujo' && filas.length > 0 && <button className="cl-btn" onClick={() => descargarCsv(`categorias_${vista}_${pedir.a}_vs_${pedir.b}.csv`, [
           ...(conDivision ? [{ t: 'División', v: f => f.division }] : []), { t: 'Nombre', v: f => f.nombre },
           { t: 'Piezas ' + pedir.a, v: f => f.piezas_a }, { t: 'Piezas ' + pedir.b, v: f => f.piezas_b },
           { t: 'Monto ' + pedir.a, v: f => f.monto_a }, { t: 'Monto ' + pedir.b, v: f => f.monto_b },
@@ -47,18 +49,19 @@ export default function Categorias() {
         </div>
       </form>
 
-      {error && <Fallo error={error} />}
-      {!datos && !error && <Cargando />}
+      {vista === 'flujo' && <Flujo periodo={pedir.b} vendedor={pedir.v} />}
+      {vista !== 'flujo' && error && <Fallo error={error} />}
+      {vista !== 'flujo' && !datos && !error && <Cargando />}
 
-      {t && <div className="cl-kpis">
+      {vista !== 'flujo' && t && <div className="cl-kpis">
         <div className="cl-kpi"><div className="cl-kpi__label">Venta {nombrePeriodo(pedir.a)}</div><div className="cl-kpi__value">{pesos(t.monto_a)}</div></div>
         <div className="cl-kpi"><div className="cl-kpi__label">Venta {nombrePeriodo(pedir.b)}</div><div className="cl-kpi__value">{pesos(t.monto_b)}</div></div>
         <div className="cl-kpi"><div className="cl-kpi__label">Piezas {nombrePeriodo(pedir.b)}</div><div className="cl-kpi__value">{num(t.piezas_b)}</div><div className="cl-kpi__note">Sin flete</div></div>
       </div>}
 
-      {datos && filas.length === 0 && <Vacio titulo="Sin ventas para mostrar" texto="Cambia los periodos o el vendedor." />}
+      {vista !== 'flujo' && datos && filas.length === 0 && <Vacio titulo="Sin ventas para mostrar" texto="Cambia los periodos o el vendedor." />}
 
-      {filas.length > 0 && (
+      {vista !== 'flujo' && filas.length > 0 && (
         <div className="cl-tablewrap">
           <table className="cl-table">
             <thead><tr>{conDivision && <th>División</th>}<th>{conDivision ? 'Grupo' : vista === 'marcas' ? 'Marca' : 'División'}</th><th>Estado</th>

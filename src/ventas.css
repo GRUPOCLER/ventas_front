@@ -10,3 +10,18 @@
 .vt-zona td{background:var(--surface-sunken);font-weight:600}
 .vt-archivo{display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap}
 .vt-chip{display:inline-block;margin:0 var(--space-1) var(--space-1) 0}
+
+.vt-th{all:unset;cursor:pointer;font:inherit;font-weight:600;color:inherit;min-height:36px;display:inline-flex;align-items:center}
+.vt-th:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cl-segmented button{min-height:36px}
+.vt-sankey{width:100%;height:auto;display:block}
+.vt-sankey text{font-family:inherit;fill:var(--ink-1);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.vt-sankey .vt-link{transition:stroke-opacity .15s}
+.vt-sankey .vt-link:focus{outline:none;stroke-opacity:.75}
+.vt-tip{min-height:24px;color:var(--ink-2);font-size:14px}
+.vt-chart{width:100%;height:auto;display:block}
+.vt-chart text{font-family:inherit;fill:var(--ink-3);font-size:10px}
+.vt-alerta{display:flex;gap:var(--space-3);align-items:flex-start;padding:var(--space-3) 0;border-bottom:1px solid var(--border)}
+.vt-alerta:last-child{border-bottom:0}
+.cl-kpi__value{font-size:clamp(22px,5.5vw,32px);overflow-wrap:anywhere}
+.cl-segmented{flex-wrap:wrap;max-width:100%}

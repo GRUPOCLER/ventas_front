@@ -3,9 +3,9 @@ import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { login, getUser, cerrarSesion, esJefe, esAdmin } from './api.js'
 import { ToastProvider } from './ui.jsx'
 import Cumplimiento from './Cumplimiento.jsx'
-import ClientesZona from './ClientesZona.jsx'
+import Clientes from './Clientes.jsx'
+import Monitoreo from './Monitoreo.jsx'
 import Categorias from './Categorias.jsx'
-import YaNoAsignados from './YaNoAsignados.jsx'
 import Admin from './Admin.jsx'
 
 function Login({ alEntrar }) {
@@ -42,10 +42,10 @@ export default function App() {
       <header className="cl-topbar">
         <span className="cl-brand"><span className="cl-logo" role="img" aria-label="Grupo CLER" /> Ventas</span>
         <nav className="cl-nav" aria-label="Principal">
+          <NavLink to="/monitoreo">Monitoreo</NavLink>
           <NavLink to="/cumplimiento">Cumplimiento</NavLink>
-          <NavLink to="/clientes">Clientes por zona</NavLink>
-          <NavLink to="/categorias">Por categoría</NavLink>
-          <NavLink to="/ya-no-asignados">Ya no asignados</NavLink>
+          <NavLink to="/clientes">Clientes</NavLink>
+          <NavLink to="/categorias">Categorías y flujo</NavLink>
           {esJefe() && <NavLink to="/admin">Administración</NavLink>}
         </nav>
         <span className="cl-user">{user.nombre} ({user.rol})</span>
@@ -53,12 +53,13 @@ export default function App() {
       </header>
       <main className="cl-page">
         <Routes>
+          <Route path="/monitoreo" element={<Monitoreo />} />
           <Route path="/cumplimiento" element={<Cumplimiento />} />
-          <Route path="/clientes" element={<ClientesZona />} />
+          <Route path="/clientes" element={<Clientes />} />
           <Route path="/categorias" element={<Categorias />} />
-          <Route path="/ya-no-asignados" element={<YaNoAsignados />} />
-          <Route path="/admin" element={esJefe() ? <Admin /> : <Navigate to="/cumplimiento" replace />} />
-          <Route path="*" element={<Navigate to="/cumplimiento" replace />} />
+          <Route path="/ya-no-asignados" element={<Navigate to="/clientes" replace />} />
+          <Route path="/admin" element={esJefe() ? <Admin /> : <Navigate to="/monitoreo" replace />} />
+          <Route path="*" element={<Navigate to="/monitoreo" replace />} />
         </Routes>
       </main>
     </ToastProvider>

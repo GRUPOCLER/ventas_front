@@ -11,3 +11,7 @@ Nueva pestana "Por categoria": division, grupo de producto y marca, periodo base
 
 ## Clientes ya no asignados
 Nueva pestana: clientes que el vendedor atendio alguna vez y hoy tienen otro vendedor en Odoo, con resumen por zona y detalle.
+
+## Monitoreo, Sankey y navegacion
+- Pestana Monitoreo (KPIs, tendencia, listas de clientes y alertas), Flujo Sankey dentro de Categorias, Clientes agrupa Por zona y Ya no asignados.
+- Filtros compartidos entre pestanas (sessionStorage), Tabla con busqueda/orden/mostrar mas, segmentos de 36 px.
