@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, esAdmin } from './api.js'
-import { pesos, nombrePeriodo, periodoActual, descargarBlob, useToast, Cargando, Vacio, Fallo, ErroresCarga } from './ui.jsx'
+import { pesos, nombrePeriodo, periodoActual, descargarBlob, useToast, Cargando, Vacio, Fallo, ErroresCarga, Segmentos } from './ui.jsx'
 
 function SubirArchivo({ etiqueta, accion, alTerminar, ayuda }) {
   const avisar = useToast()
@@ -196,6 +196,103 @@ function FilaEquiv({ e, vendedores, equipos, alGuardar, pendiente }) {
   )
 }
 
+function FilaCliente({ c, alGuardar }) {
+  const avisar = useToast()
+  const [v, setV] = useState(c.asignado?.vendedor || '')
+  const [q, setQ] = useState(c.asignado?.equipo || '')
+  const [bus, setBus] = useState(false)
+  const cambio = v !== (c.asignado?.vendedor || '') || q !== (c.asignado?.equipo || '')
+  async function guardar(vend, eq) {
+    setBus(true)
+    try { await api.clienteAsignar(c.cliente, vend, eq); avisar(vend ? 'Cliente asignado.' : 'Asignación quitada.'); alGuardar() } catch (err) { avisar(err.message, 'error') } finally { setBus(false) }
+  }
+  return (
+    <tr>
+      <td>{c.cliente}{c.interco && <> <span className="cl-badge cl-badge--neutro">Intercompañía</span></>}</td>
+      <td className="cl-num">{pesos(c.monto)}</td>
+      <td>{c.vendedor_archivo}{c.varios_vendedores && <span className="vt-nota"> (y otros)</span>}</td>
+      <td><input className="cl-input" list="dl-vend" aria-label={'Vendedor para ' + c.cliente} value={v} onChange={x => setV(x.target.value)} placeholder="Vendedor" /></td>
+      <td><input className="cl-input" list="dl-eq" aria-label={'Equipo para ' + c.cliente} value={q} onChange={x => setQ(x.target.value)} placeholder="Equipo (opcional)" /></td>
+      <td className="vt-acciones">
+        <button className="cl-btn cl-btn--primary" disabled={bus || !v.trim() || !cambio} onClick={() => guardar(v, q)}>Guardar</button>
+        {c.asignado && <button className="cl-btn" disabled={bus} onClick={() => guardar('', '')}>Quitar</button>}
+      </td>
+    </tr>
+  )
+}
+
+function Cartera({ listas }) {
+  const avisar = useToast()
+  const [d, setD] = useState(null)
+  const [error, setError] = useState(null)
+  const [ver, setVer] = useState('pend')
+  const [bus, setBus] = useState('')
+  const [tope, setTope] = useState(25)
+  const [sug, setSug] = useState(null)
+  const [sel, setSel] = useState({})
+  const [trabajando, setTrabajando] = useState('')
+  const [arch, setArch] = useState(null)
+  const cargar = useCallback(() => { api.clientes().then(setD).catch(setError) }, [])
+  useEffect(cargar, [cargar])
+  async function sugerir() {
+    setTrabajando('sug'); setError(null)
+    try { const r = await api.clientesSugerir(); setSug(r); setSel(Object.fromEntries(r.sugerencias.map((x, i) => [i, x.tipo === 'exacta']))) } catch (e) { setError(e) } finally { setTrabajando('') }
+  }
+  async function aplicar() {
+    const items = sug.sugerencias.filter((_, i) => sel[i]).map(x => ({ cliente: x.cliente, vendedor: x.vendedor, equipo: '', origen: 'odoo' }))
+    if (!items.length) return
+    try { const r = await api.clientesLote(items); avisar(`${r.guardados} clientes asignados.`); setSug(null); cargar() } catch (e) { avisar(e.message, 'error') }
+  }
+  async function plantilla() { try { descargarBlob('plantilla_clientes_vendedor.xlsx', await api.clientesPlantilla()) } catch (e) { avisar(e.message, 'error') } }
+  async function subir() {
+    setTrabajando('subir'); setError(null)
+    try { const r = await api.clientesCargar(arch); avisar(`${r.guardados} clientes asignados.` + (r.no_estan_en_ventas.length ? ` ${r.no_estan_en_ventas.length} no aparecen en las ventas cargadas.` : '')); setArch(null); cargar() } catch (e) { setError(e) } finally { setTrabajando('') }
+  }
+  if (error && !d) return <Fallo error={error} onReintentar={cargar} />
+  if (!d) return <Cargando />
+  if (d.total === 0) return null
+  const t = bus.trim().toLowerCase()
+  const lista = d.clientes.filter(c => (ver === 'todos' || !c.asignado) && (!t || c.cliente.toLowerCase().includes(t) || c.vendedor_archivo.toLowerCase().includes(t)))
+  const nSel = sug ? Object.values(sel).filter(Boolean).length : 0
+  return (
+    <section className="vt-stack">
+      <h2>Asignar ventas por cliente</h2>
+      <p className="vt-nota">Las ventas de cada cliente se le reportan al vendedor que le asignes aquí; esto manda sobre el nombre de vendedor que trae el archivo. {d.sin_asignar === 0 ? 'Todos los clientes tienen vendedor.' : `Faltan ${d.sin_asignar.toLocaleString('es-MX')} de ${d.total.toLocaleString('es-MX')} clientes por asignar (${pesos(d.monto_sin_asignar)}); mientras tanto se usa el vendedor del archivo.`}</p>
+      <div className="vt-acciones" style={{ flexWrap: 'wrap' }}>
+        <button className="cl-btn cl-btn--primary" disabled={trabajando === 'sug'} onClick={sugerir}>{trabajando === 'sug' ? 'Buscando en Odoo...' : 'Sugerir desde Odoo'}</button>
+        <button className="cl-btn" onClick={plantilla}>Descargar plantilla de clientes</button>
+        <div className="cl-field"><label htmlFor="fcl">Subir plantilla llena</label><input id="fcl" className="cl-input" type="file" accept=".xlsx,.csv" onChange={e => setArch(e.target.files[0] || null)} /></div>
+        <button className="cl-btn" disabled={!arch || trabajando === 'subir'} onClick={subir}>{trabajando === 'subir' ? 'Cargando...' : 'Cargar clientes'}</button>
+      </div>
+      <ErroresCarga error={error} />
+
+      {sug && <div className="cl-card vt-stack">
+        <h3>Coincidencias con los clientes de Odoo</h3>
+        {sug.sugerencias.length === 0
+          ? <p className="vt-nota">No encontré coincidencias. {sug.sin_coincidencia} clientes no se parecen a ninguno de Odoo con vendedor; asígnalos a mano o con la plantilla.</p>
+          : <>
+            <p className="vt-nota">Se toma el vendedor que cada cliente tiene en Odoo. "Exacta" es el mismo nombre; "Parecida" puede ser otro cliente, revísala antes de aplicar. {sug.sin_coincidencia > 0 && `${sug.sin_coincidencia} más no tienen coincidencia.`}</p>
+            <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Usar</th><th>Cliente en el otro ERP</th><th className="cl-num">Venta</th><th>Cliente en Odoo</th><th>Vendedor en Odoo</th><th>Coincidencia</th></tr></thead>
+              <tbody>{sug.sugerencias.map((x, i) => <tr key={x.cliente}>
+                <td><input type="checkbox" aria-label={'Usar ' + x.cliente} checked={!!sel[i]} onChange={e => setSel({ ...sel, [i]: e.target.checked })} /></td>
+                <td>{x.cliente}</td><td className="cl-num">{pesos(x.monto)}</td><td>{x.tipo === 'exacta' ? <span className="cl-muted">Mismo nombre</span> : x.cliente_odoo}</td><td>{x.vendedor}</td>
+                <td><span className={'cl-badge ' + (x.tipo === 'exacta' ? 'cl-badge--completado' : 'cl-badge--neutro')}>{x.tipo === 'exacta' ? 'Exacta' : `Parecida ${Math.round(x.similitud * 100)}%`}</span></td></tr>)}</tbody></table></div>
+            <div className="vt-acciones"><button className="cl-btn cl-btn--primary" disabled={!nSel} onClick={aplicar}>Aplicar {nSel} seleccionadas</button><button className="cl-btn" onClick={() => setSug(null)}>Cerrar</button></div>
+          </>}
+      </div>}
+
+      <div className="cl-filters">
+        <div className="cl-field"><label htmlFor="bc">Buscar cliente o vendedor</label><input id="bc" className="cl-input" value={bus} onChange={e => { setBus(e.target.value); setTope(25) }} /></div>
+        <Segmentos etiqueta="Mostrar" valor={ver} onChange={v => { setVer(v); setTope(25) }} opciones={[['pend', 'Sin asignar'], ['todos', 'Todos']]} />
+      </div>
+      {lista.length === 0 ? <Vacio titulo="Nada que mostrar" texto={ver === 'pend' ? 'No hay clientes sin asignar con ese filtro.' : 'Sin resultados.'} /> :
+        <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Cliente</th><th className="cl-num">Venta</th><th>Vendedor en el archivo</th><th>Vendedor asignado</th><th>Equipo</th><th /></tr></thead>
+          <tbody>{lista.slice(0, tope).map(c => <FilaCliente key={c.cliente + (c.asignado?.vendedor || '')} c={c} alGuardar={cargar} />)}</tbody></table></div>}
+      {lista.length > tope && <div><button className="cl-btn" onClick={() => setTope(x => x + 50)}>Mostrar más ({lista.length - tope} restantes)</button></div>}
+    </section>
+  )
+}
+
 function OtroErp() {
   const avisar = useToast()
   const [archivo, setArchivo] = useState(null)
@@ -229,6 +326,7 @@ function OtroErp() {
         <div className="vt-archivo">
           <div className="cl-field"><label htmlFor="fx">Archivo</label><input id="fx" className="cl-input" type="file" accept=".xlsx,.csv" onChange={e => { setArchivo(e.target.files[0] || null); setError(null) }} /></div>
           <button className="cl-btn cl-btn--primary" disabled={!archivo || subiendo} onClick={subir}>{subiendo ? 'Cargando...' : 'Cargar archivo'}</button>
+          <button className="cl-btn" onClick={async () => { try { descargarBlob('plantilla_ventas_otro_erp.xlsx', await api.ventasPlantilla()) } catch (e) { avisar(e.message, 'error') } }}>Descargar plantilla</button>
         </div>
         <ErroresCarga error={error} />
         {ultimo && <div className="vt-stack" style={{ gap: 8 }}>
@@ -249,9 +347,11 @@ function OtroErp() {
       <datalist id="dl-vend">{listas.vendedores.map(v => <option key={v.nombre} value={v.nombre} />)}</datalist>
       <datalist id="dl-eq">{listas.equipos.map(x => <option key={x} value={x} />)}</datalist>
 
+      <Cartera listas={listas} />
+
       {pend.length > 0 && <section className="vt-stack">
         <h2>Vendedores por asignar ({pend.length})</h2>
-        <p className="vt-nota">Escribe con qué vendedor y equipo se reporta cada nombre del otro ERP. Puede ser una persona de Odoo, o un canal como "Telemarketing" o "Energía y Potencia". Los de mayor venta van primero.</p>
+        <p className="vt-nota">Para los clientes sin asignar arriba, escribe con qué vendedor y equipo se reporta cada nombre del otro ERP. Puede ser una persona de Odoo, o un canal como "Telemarketing" o "Energía y Potencia". Los de mayor venta van primero.</p>
         <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Nombre en el otro ERP</th><th className="cl-num">Venta</th><th>Vendedor</th><th>Equipo o canal</th><th /></tr></thead>
           <tbody>{pend.map(p => <FilaEquiv key={p.origen} e={p} pendiente vendedores={listas.vendedores} equipos={listas.equipos} alGuardar={cargar} />)}</tbody></table></div>
       </section>}

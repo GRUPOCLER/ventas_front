@@ -32,3 +32,6 @@ Nueva pestana Reporte: periodos por rango o meses sueltos, comparacion contra pe
 - Administracion > Otro ERP: carga del Excel, lo cargado por sociedad y mes (con borrar), vendedores por asignar y equivalencias editables.
 - Filtro "Ventas intercompanias: No contar / Contar" junto a los demas filtros (se recuerda en la sesion y se manda como ?interco=1).
 - Cumplimiento compara solo a quienes tienen meta y avisa cuanto vendio quien no la tiene.
+
+## Asignar ventas por cliente y plantillas
+- Administracion > Otro ERP: "Asignar ventas por cliente" (sin asignar / todos, buscar, vendedor y equipo por cliente), "Sugerir desde Odoo" con coincidencias exactas y parecidas para revisar y aplicar, plantilla de clientes (descargar, llenar, subir) y plantilla de ventas descargable.
