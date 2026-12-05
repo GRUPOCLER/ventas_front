@@ -10,8 +10,8 @@ export default function ClientesZona() {
   const { a, b } = f0, vendedor = f0.v
   const setA = x => setF({ a: x }), setB = x => setF({ b: x }), setVendedor = x => setF({ v: x })
   const [filtro, setFiltro] = useState('todos')
-  const pedir = useRetardo({ a: f0.a, b: f0.b, v: f0.v.trim(), e: f0.e })
-  const { datos, error, cargando, reintentar } = useDatos(() => api.clientesZona(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined), [pedir.a, pedir.b, pedir.v, pedir.e])
+  const pedir = useRetardo({ a: f0.a, b: f0.b, v: f0.v.trim(), e: f0.e, i: f0.i })
+  const { datos, error, cargando, reintentar } = useDatos(() => api.clientesZona(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined), [pedir.a, pedir.b, pedir.v, pedir.e, pedir.i])
 
   const filas = useMemo(() => (datos?.filas || []).filter(f => filtro === 'todos' || (filtro === 'nuevos' ? f.estado === 'Nuevo' : f.estado === 'Sin compra')), [datos, filtro])
   const zonas = useMemo(() => { const m = {}; filas.forEach(f => (m[f.zona] ||= []).push(f)); return Object.entries(m) }, [filas])
@@ -40,7 +40,7 @@ export default function ClientesZona() {
           <button type="button" aria-pressed={filtro === 'sin'} onClick={() => setFiltro('sin')}>Sin compra</button>
         </div>
       </div>
-      <Chips items={[`${nombrePeriodo(a)} contra ${nombrePeriodo(b)}`, f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', filtro === 'nuevos' ? 'Solo nuevos' : filtro === 'sin' ? 'Solo sin compra' : null, cargando && datos ? 'Actualizando...' : null]} />
+      <Chips items={[`${nombrePeriodo(a)} contra ${nombrePeriodo(b)}`, f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', f0.i ? 'Con intercompañías' : null, filtro === 'nuevos' ? 'Solo nuevos' : filtro === 'sin' ? 'Solo sin compra' : null, cargando && datos ? 'Actualizando...' : null]} />
 
       {error && <Fallo error={error} onReintentar={reintentar} />}
       {!datos && !error && <Cargando />}

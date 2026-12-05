@@ -13,8 +13,8 @@ export default function Categorias() {
   const setA = x => setF({ a: x }), setB = x => setF({ b: x }), setVendedor = x => setF({ v: x })
   const [vista, setVista] = useState(() => sessionStorage.getItem('ventas.vistaCat') || 'divisiones')
   const cambiarVista = (v) => { setVista(v); try { sessionStorage.setItem('ventas.vistaCat', v) } catch { /* sin almacenamiento */ } }
-  const pedir = useRetardo({ a: f0.a, b: f0.b, v: f0.v.trim(), e: f0.e })
-  const { datos, error, cargando, reintentar } = useDatos(() => api.categorias(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined), [pedir.a, pedir.b, pedir.v, pedir.e], vista !== 'flujo')
+  const pedir = useRetardo({ a: f0.a, b: f0.b, v: f0.v.trim(), e: f0.e, i: f0.i })
+  const { datos, error, cargando, reintentar } = useDatos(() => api.categorias(pedir.a, pedir.b, pedir.v || undefined, pedir.e || undefined), [pedir.a, pedir.b, pedir.v, pedir.e, pedir.i], vista !== 'flujo')
 
   const filas = datos?.[vista] || []
   const t = datos?.total
@@ -41,7 +41,7 @@ export default function Categorias() {
           {VISTAS.map(([k, n]) => <button key={k} type="button" aria-pressed={vista === k} onClick={() => cambiarVista(k)}>{n}</button>)}
         </div>
       </div>
-      <Chips items={[`${nombrePeriodo(a)} contra ${nombrePeriodo(b)}`, f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', cargando && datos && vista !== 'flujo' ? 'Actualizando...' : null]} />
+      <Chips items={[`${nombrePeriodo(a)} contra ${nombrePeriodo(b)}`, f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', f0.i ? 'Con intercompañías' : null, cargando && datos && vista !== 'flujo' ? 'Actualizando...' : null]} />
 
       {vista === 'flujo' && <Flujo periodo={pedir.b} vendedor={pedir.v} equipo={pedir.e} />}
       {vista !== 'flujo' && error && <Fallo error={error} onReintentar={reintentar} />}

@@ -23,7 +23,11 @@ export class ErrorApi extends Error {
   }
 }
 
+// Interruptor global "contar ventas intercompania": vive en los filtros de la sesion y se agrega a las consultas de reportes.
+const conInterco = () => { try { return !!JSON.parse(sessionStorage.getItem('ventas.filtros'))?.i } catch { return false } }
+
 async function pedir(ruta, opts = {}) {
+  if (conInterco() && /^\/api\/(reportes|analitica)\//.test(ruta)) ruta += (ruta.includes('?') ? '&' : '?') + 'interco=1'
   const headers = { ...(opts.headers || {}) }
   if (_token) headers.Authorization = 'Bearer ' + _token
   if (opts.body && !(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json'
@@ -65,6 +69,11 @@ export const api = {
   metas: (periodo) => pedir('/api/metas' + q({ periodo })),
   metasCargar: (archivo) => { const f = new FormData(); f.append('archivo', archivo); return pedir('/api/metas/cargar', { method: 'POST', body: f }) },
   metasPlantilla: () => pedir('/api/metas/plantilla', { blob: true }),
+  importarVentas: (archivo) => { const f = new FormData(); f.append('archivo', archivo); return pedir('/api/importar/ventas', { method: 'POST', body: f }) },
+  importarResumen: () => pedir('/api/importar/resumen'),
+  importarBorrar: (sociedad, periodo) => pedir('/api/importar/ventas' + q({ sociedad, periodo }), { method: 'DELETE' }),
+  equivalencias: () => pedir('/api/importar/vendedores'),
+  equivalenciaGuardar: (origen, vendedor, equipo) => pedir('/api/importar/vendedores', { method: 'PUT', body: { origen, vendedor, equipo } }),
   catalogoResumen: () => pedir('/api/catalogo/resumen'),
   catalogoCargar: (archivo) => { const f = new FormData(); f.append('archivo', archivo); return pedir('/api/catalogo/cargar', { method: 'POST', body: f }) },
   reglas: () => pedir('/api/reglas'),

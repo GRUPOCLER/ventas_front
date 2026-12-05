@@ -54,10 +54,10 @@ export default function Monitoreo() {
   const [f0, setF] = useFiltros()
   const [form, setForm] = useState({ h: 6, s: 2 })
   const [recarga, setRecarga] = useState(0)
-  const pedir = useRetardo({ p: f0.b, v: f0.v.trim(), e: f0.e, h: form.h, s: form.s })
+  const pedir = useRetardo({ p: f0.b, v: f0.v.trim(), e: f0.e, h: form.h, s: form.s, i: f0.i })
   const [vista, setVista] = useState(() => sessionStorage.getItem('ventas.vistaMon') || 'alertas')
   const cambiarVista = (v) => { setVista(v); try { sessionStorage.setItem('ventas.vistaMon', v) } catch { /* sin almacenamiento */ } }
-  const { datos, error, cargando, reintentar } = useDatos(() => api.monitoreo(pedir.p, pedir.v || undefined, pedir.e || undefined, pedir.h, pedir.s), [pedir.p, pedir.v, pedir.e, pedir.h, pedir.s, recarga])
+  const { datos, error, cargando, reintentar } = useDatos(() => api.monitoreo(pedir.p, pedir.v || undefined, pedir.e || undefined, pedir.h, pedir.s), [pedir.p, pedir.v, pedir.e, pedir.h, pedir.s, pedir.i, recarga])
 
   const k = datos?.kpis
   const cliCols = (extra) => [{ k: 'cliente', t: 'Cliente' }, { k: 'zona', t: 'Zona' }, { k: 'vendedor', t: 'Vendedor' }, ...extra]
@@ -93,7 +93,7 @@ export default function Monitoreo() {
         <span className="cl-spacer" />
         {esJefe() && <button type="button" className="cl-btn" onClick={() => api.limpiarCache().then(() => setRecarga(x => x + 1))} title="Vuelve a leer los datos de Odoo">Releer Odoo</button>}
       </div>
-      <Chips items={[nombrePeriodo(f0.b), f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', `Historial de ${form.h} meses`, cargando && datos ? 'Actualizando...' : null]} />
+      <Chips items={[nombrePeriodo(f0.b), f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', f0.i ? 'Con intercompañías' : null, `Historial de ${form.h} meses`, cargando && datos ? 'Actualizando...' : null]} />
 
       {error && <Fallo error={error} onReintentar={reintentar} />}
       {!datos && !error && <Cargando />}

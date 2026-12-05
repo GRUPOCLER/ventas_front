@@ -22,8 +22,8 @@ export default function Cumplimiento() {
   const periodo = f0.b, setPeriodo = x => setF({ b: x })
   const [notas, setNotas] = useState(true)
   const [ver, setVer] = useState('vendedor')
-  const ped = useRetardo({ p: periodo, v: f0.v.trim(), e: f0.e })
-  const { datos, error, cargando, reintentar } = useDatos(() => api.cumplimiento(ped.p, ped.v || undefined, ped.e || undefined, notas), [ped.p, ped.v, ped.e, notas])
+  const ped = useRetardo({ p: periodo, v: f0.v.trim(), e: f0.e, i: f0.i })
+  const { datos, error, cargando, reintentar } = useDatos(() => api.cumplimiento(ped.p, ped.v || undefined, ped.e || undefined, notas), [ped.p, ped.v, ped.e, ped.i, notas])
 
   const filas = datos?.filas || []
   const filasCsv = (datos?.equipos || []).flatMap(e => e.vendedores.map(f => ({ ...f, equipo: e.equipo })))
@@ -31,11 +31,13 @@ export default function Cumplimiento() {
   const venta = filas.reduce((s, f) => s + f.venta, 0)
   const marcado = filas.reduce((s, f) => s + f.monto_marcado, 0)
   const conMeta = meta > 0
+  const ventaConMeta = filas.filter(f => f.meta).reduce((a, f) => a + f.venta, 0)   // el cumplimiento solo compara a quienes tienen meta
+  const sinMeta = venta - ventaConMeta
   const excl = Object.entries(datos?.excluido || {})
   const conM = [...filas].filter(f => f.meta).sort((a, b) => b.cumplimiento - a.cumplimiento)
   const rez = conM.filter(f => f.cumplimiento < 0.8)
   const titular = datos && filas.length > 0 && (conMeta
-    ? `${nombrePeriodo(periodo)}: ${pct(venta / meta)} de la meta (${pesos(venta)} de ${pesos(meta)}). ${venta >= meta ? 'Meta cumplida.' : `Faltan ${pesos(meta - venta)}.`}${conM.length > 1 ? ` Va al frente ${conM[0].vendedor} (${pct(conM[0].cumplimiento)})${rez.length ? ` y ${rez.length === 1 ? 'está rezagado' : 'están rezagados'} ${rez.slice(0, 3).map(f => f.vendedor).join(', ')}${rez.length > 3 ? ' y otros' : ''}` : ''}.` : ''}`
+    ? `${nombrePeriodo(periodo)}: ${pct(ventaConMeta / meta)} de la meta (${pesos(ventaConMeta)} de ${pesos(meta)}). ${ventaConMeta >= meta ? 'Meta cumplida.' : `Faltan ${pesos(meta - ventaConMeta)}.`}${sinMeta > 0.5 ? ` Además hay ${pesos(sinMeta)} de vendedores o canales sin meta.` : ''}${conM.length > 1 ? ` Va al frente ${conM[0].vendedor} (${pct(conM[0].cumplimiento)})${rez.length ? ` y ${rez.length === 1 ? 'está rezagado' : 'están rezagados'} ${rez.slice(0, 3).map(f => f.vendedor).join(', ')}${rez.length > 3 ? ' y otros' : ''}` : ''}.` : ''}`
     : `${nombrePeriodo(periodo)}: ${pesos(venta)} de venta sin IVA. Falta cargar la meta para medir el cumplimiento.`)
 
   return (
@@ -62,7 +64,7 @@ export default function Cumplimiento() {
         <div className="cl-field"><label>Agrupar por</label><Segmentos etiqueta="Agrupar por" valor={ver} onChange={setVer} opciones={[['vendedor', 'Vendedor'], ['equipo', 'Equipo de ventas']]} /></div>
         <span className="cl-spacer" />
       </div>
-      <Chips items={[nombrePeriodo(periodo), f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', notas ? 'Notas de crédito restadas' : 'Notas de crédito sin restar', 'Facturas publicadas, sin IVA', cargando && datos ? 'Actualizando...' : null]} />
+      <Chips items={[nombrePeriodo(periodo), f0.e || 'Todos los equipos', f0.v || 'Todos los vendedores', f0.i ? 'Con intercompañías' : null, notas ? 'Notas de crédito restadas' : 'Notas de crédito sin restar', 'Facturas publicadas, sin IVA', cargando && datos ? 'Actualizando...' : null]} />
 
       {error && <Fallo error={error} onReintentar={reintentar} />}
       {!datos && !error && <Cargando />}
@@ -72,9 +74,9 @@ export default function Cumplimiento() {
         <Titular texto={titular} />
         <div className="cl-kpis">
           <div className="cl-kpi"><div className="cl-kpi__label">Meta</div><div className="cl-kpi__value">{conMeta ? pesos(meta) : '-'}</div><div className="cl-kpi__note">{nombrePeriodo(periodo)}</div></div>
-          <div className="cl-kpi"><div className="cl-kpi__label">Venta sin IVA</div><div className="cl-kpi__value">{pesos(venta)}</div><div className="cl-kpi__note">Incluye {pesos(marcado)} de flete u otros sin piezas</div></div>
-          <div className="cl-kpi"><div className="cl-kpi__label">Cumplimiento</div><div className="cl-kpi__value">{conMeta ? pct(venta / meta) : '-'}</div><div className="cl-kpi__note">{conMeta ? <EstadoCumplimiento valor={venta / meta} /> : 'Falta cargar la meta'}</div></div>
-          <div className="cl-kpi"><div className="cl-kpi__label">Faltante</div><div className="cl-kpi__value">{conMeta ? pesos(Math.max(meta - venta, 0)) : '-'}</div><div className="cl-kpi__note">{conMeta ? `Sin flete: ${pct((venta - marcado) / meta)}` : ''}</div></div>
+          <div className="cl-kpi"><div className="cl-kpi__label">Venta sin IVA</div><div className="cl-kpi__value">{pesos(venta)}</div><div className="cl-kpi__note">Incluye {pesos(marcado)} de flete u otros sin piezas{conMeta && sinMeta > 0.5 ? `; ${pesos(sinMeta)} sin meta` : ''}</div></div>
+          <div className="cl-kpi"><div className="cl-kpi__label">Cumplimiento</div><div className="cl-kpi__value">{conMeta ? pct(ventaConMeta / meta) : '-'}</div><div className="cl-kpi__note">{conMeta ? <EstadoCumplimiento valor={ventaConMeta / meta} /> : 'Falta cargar la meta'}</div></div>
+          <div className="cl-kpi"><div className="cl-kpi__label">Faltante</div><div className="cl-kpi__value">{conMeta ? pesos(Math.max(meta - ventaConMeta, 0)) : '-'}</div><div className="cl-kpi__note">{conMeta ? `Sin flete: ${pct((ventaConMeta - filas.filter(f => f.meta).reduce((a, f) => a + f.monto_marcado, 0)) / meta)}` : ''}</div></div>
         </div>
 
         <div className="cl-tablewrap">
@@ -99,7 +101,7 @@ export default function Cumplimiento() {
             <p className="vt-nota">Excluido por reglas ({esJefe() ? 'se administran en Administración' : 'las define tu jefe comercial'}):</p>
             <ul style={{ margin: '4px 0 12px 18px' }}>{excl.map(([k, v]) => <li key={k}>{k}: {v.lineas} línea(s), {pesos(v.monto)}</li>)}</ul>
           </>}
-          {datos.codigos_sin_categoria.length > 0 && <p className="vt-nota">Productos vendidos que no están en el catálogo de categorías: {datos.codigos_sin_categoria.join(', ')}</p>}
+          {datos.codigos_sin_categoria.length > 0 && <p className="vt-nota">Productos vendidos que no están en el catálogo de categorías ({datos.codigos_sin_categoria.length}{datos.codigos_sin_categoria.length >= 50 ? ' o más' : ''}): {datos.codigos_sin_categoria.slice(0, 12).join(', ')}{datos.codigos_sin_categoria.length > 12 ? '...' : ''}</p>}
         </div>
       )}
     </div>

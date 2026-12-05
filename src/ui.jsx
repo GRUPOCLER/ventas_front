@@ -111,7 +111,7 @@ export function useFiltros() {
   const [f, setF] = useState(() => {
     let g = {}
     try { g = JSON.parse(sessionStorage.getItem('ventas.filtros')) || {} } catch { /* sin datos guardados */ }
-    return { b: periodoActual(), a: mismoMesAnioAnterior(periodoActual()), v: '', e: '', ...g }
+    return { b: periodoActual(), a: mismoMesAnioAnterior(periodoActual()), v: '', e: '', i: false, ...g }
   })
   const set = useCallback((patch) => setF(x => {
     const n = { ...x, ...patch }
@@ -204,6 +204,8 @@ export function FiltroVendedor({ f, setF, requerido = false, conEquipo = true, p
   const modoTexto = l?.fallo || otro || (f.v && !hay && l && !f.e)
   return (
     <>
+      <div className="cl-field"><label>Ventas intercompañías</label>
+        <Segmentos etiqueta="Ventas intercompañías" valor={f.i ? 'si' : 'no'} onChange={x => setF({ i: x === 'si' })} opciones={[['no', 'No contar'], ['si', 'Contar']]} /></div>
       {conEquipo && equipos.length > 0 && (
         <div className="cl-field"><label htmlFor="fe">Equipo de ventas</label>
           <select id="fe" className="cl-input" value={f.e} onChange={e => setF({ e: e.target.value, v: '' })}>

@@ -173,14 +173,107 @@ function Conexion() {
   )
 }
 
+function FilaEquiv({ e, vendedores, equipos, alGuardar, pendiente }) {
+  const avisar = useToast()
+  const [v, setV] = useState(e.vendedor || '')
+  const [q, setQ] = useState(e.equipo || '')
+  const [bus, setBus] = useState(false)
+  async function guardar(vend, eq) {
+    setBus(true)
+    try { await api.equivalenciaGuardar(e.origen, vend, eq); avisar(vend ? 'Equivalencia guardada.' : 'Equivalencia quitada.'); alGuardar() } catch (err) { avisar(err.message, 'error') } finally { setBus(false) }
+  }
+  return (
+    <tr>
+      <td>{e.origen}</td>
+      {pendiente && <td className="cl-num">{pesos(e.monto)}</td>}
+      <td><input className="cl-input" list="dl-vend" aria-label={'Vendedor para ' + e.origen} value={v} onChange={x => setV(x.target.value)} placeholder="Vendedor con el que se reporta" /></td>
+      <td><input className="cl-input" list="dl-eq" aria-label={'Equipo para ' + e.origen} value={q} onChange={x => setQ(x.target.value)} placeholder="Equipo o canal" /></td>
+      <td className="vt-acciones">
+        <button className="cl-btn cl-btn--primary" disabled={bus || !v.trim()} onClick={() => guardar(v, q)}>Guardar</button>
+        {!pendiente && <button className="cl-btn" disabled={bus} onClick={() => guardar('', '')}>Quitar</button>}
+      </td>
+    </tr>
+  )
+}
+
+function OtroErp() {
+  const avisar = useToast()
+  const [archivo, setArchivo] = useState(null)
+  const [subiendo, setSubiendo] = useState(false)
+  const [error, setError] = useState(null)
+  const [ultimo, setUltimo] = useState(null)
+  const [res, setRes] = useState(null)
+  const [eq, setEq] = useState(null)
+  const [listas, setListas] = useState({ vendedores: [], equipos: [] })
+  const [borrar, setBorrar] = useState(null)
+  const cargar = useCallback(() => {
+    api.importarResumen().then(setRes).catch(setError)
+    api.equivalencias().then(setEq).catch(setError)
+  }, [])
+  useEffect(() => { cargar(); api.filtros().then(setListas).catch(() => {}) }, [cargar])
+  async function subir() {
+    setError(null); setSubiendo(true)
+    try { const r = await api.importarVentas(archivo); setUltimo(r); setArchivo(null); avisar(`Carga lista: ${r.lineas.toLocaleString('es-MX')} líneas.`); cargar() }
+    catch (e) { setError(e) } finally { setSubiendo(false) }
+  }
+  async function quitar(c) {
+    try { const r = await api.importarBorrar(c.sociedad, c.periodo); avisar(`Se borraron ${r.borradas} líneas.`); setBorrar(null); cargar() } catch (e) { avisar(e.message, 'error') }
+  }
+  const pend = eq?.pendientes || []
+  return (
+    <div className="vt-stack">
+      <section className="cl-card vt-stack">
+        <h2>Cargar ventas de otro ERP</h2>
+        <p className="vt-nota">Excel o CSV a nivel línea de factura. Se suma a lo de Odoo en todos los reportes. Si vuelves a subir el mismo mes de la misma sociedad, lo reemplaza (no se duplica). Las ventas intercompañías se guardan aparte y solo cuentan si activas "Contar" en los filtros.</p>
+        <p className="vt-nota">Columnas requeridas: SOCIEDAD, COD_FACT, COD_CLIENTE, NOMBRE DE CLIENTE, FECHA DE FACTURA, COD_ARTICULO, CANTIDAD, PRECIO TOTAL DE ARTICULO, NOM_EMPLEADO. Opcionales: TOTAL COSTO, FABRICANTE, GRUPO, Tipo Cliente, Estado, Ciudad, DESCRIPCION. Las notas de crédito van como líneas en negativo.</p>
+        <div className="vt-archivo">
+          <div className="cl-field"><label htmlFor="fx">Archivo</label><input id="fx" className="cl-input" type="file" accept=".xlsx,.csv" onChange={e => { setArchivo(e.target.files[0] || null); setError(null) }} /></div>
+          <button className="cl-btn cl-btn--primary" disabled={!archivo || subiendo} onClick={subir}>{subiendo ? 'Cargando...' : 'Cargar archivo'}</button>
+        </div>
+        <ErroresCarga error={error} />
+        {ultimo && <div className="vt-stack" style={{ gap: 8 }}>
+          <p><strong>{ultimo.lineas.toLocaleString('es-MX')} líneas por {pesos(ultimo.monto)}.</strong> {ultimo.reemplazadas ? `Reemplazó ${ultimo.reemplazadas.toLocaleString('es-MX')} líneas anteriores.` : 'Primera carga de estos meses.'}</p>
+          {ultimo.pendientes.length > 0 && <p className="cl-error">Hay {ultimo.pendientes.length} nombres de vendedor sin asignar: sus ventas salen como "SIN ASIGNAR" hasta que los asignes abajo.</p>}
+        </div>}
+      </section>
+
+      {res && res.cargas.length > 0 && <section className="vt-stack">
+        <h2>Lo que está cargado</h2>
+        <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Sociedad</th><th>Mes</th><th className="cl-num">Líneas</th><th className="cl-num">Venta sin IVA</th><th className="cl-num">De la cual intercompañías</th><th className="cl-num">Costo</th><th /></tr></thead>
+          <tbody>{res.cargas.map(c => <tr key={c.sociedad + c.periodo}><td>{c.sociedad.toUpperCase()}</td><td>{nombrePeriodo(c.periodo)}</td><td className="cl-num">{c.lineas.toLocaleString('es-MX')}</td><td className="cl-num">{pesos(c.monto)}</td><td className="cl-num">{pesos(c.interco)}</td><td className="cl-num">{pesos(c.costo)}</td>
+            <td>{borrar === c.sociedad + c.periodo
+              ? <span className="vt-acciones"><button className="cl-btn cl-btn--primary" onClick={() => quitar(c)}>Sí, borrar</button><button className="cl-btn" onClick={() => setBorrar(null)}>Cancelar</button></span>
+              : <button className="cl-btn" onClick={() => setBorrar(c.sociedad + c.periodo)}>Borrar</button>}</td></tr>)}</tbody></table></div>
+      </section>}
+
+      <datalist id="dl-vend">{listas.vendedores.map(v => <option key={v.nombre} value={v.nombre} />)}</datalist>
+      <datalist id="dl-eq">{listas.equipos.map(x => <option key={x} value={x} />)}</datalist>
+
+      {pend.length > 0 && <section className="vt-stack">
+        <h2>Vendedores por asignar ({pend.length})</h2>
+        <p className="vt-nota">Escribe con qué vendedor y equipo se reporta cada nombre del otro ERP. Puede ser una persona de Odoo, o un canal como "Telemarketing" o "Energía y Potencia". Los de mayor venta van primero.</p>
+        <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Nombre en el otro ERP</th><th className="cl-num">Venta</th><th>Vendedor</th><th>Equipo o canal</th><th /></tr></thead>
+          <tbody>{pend.map(p => <FilaEquiv key={p.origen} e={p} pendiente vendedores={listas.vendedores} equipos={listas.equipos} alGuardar={cargar} />)}</tbody></table></div>
+      </section>}
+
+      {eq && eq.equivalencias.length > 0 && <section className="vt-stack">
+        <h2>Equivalencias guardadas ({eq.equivalencias.length})</h2>
+        <div className="cl-tablewrap"><table className="cl-table"><thead><tr><th>Nombre en el otro ERP</th><th>Vendedor</th><th>Equipo o canal</th><th /></tr></thead>
+          <tbody>{eq.equivalencias.map(e => <FilaEquiv key={e.origen} e={e} vendedores={listas.vendedores} equipos={listas.equipos} alGuardar={cargar} />)}</tbody></table></div>
+      </section>}
+      {res && res.cargas.length === 0 && !ultimo && <Vacio titulo="Todavía no hay ventas cargadas" texto="Sube el Excel del otro ERP para empezar." />}
+    </div>
+  )
+}
+
 export default function Admin() {
-  const pestanas = [['metas', 'Metas'], ['catalogo', 'Catálogo'], ['reglas', 'Reglas de exclusión'], ...(esAdmin() ? [['usuarios', 'Usuarios']] : []), ['odoo', 'Conexión a Odoo']]
+  const pestanas = [['metas', 'Metas'], ['catalogo', 'Catálogo'], ['reglas', 'Reglas de exclusión'], ['erp', 'Otro ERP'], ...(esAdmin() ? [['usuarios', 'Usuarios']] : []), ['odoo', 'Conexión a Odoo']]
   const [tab, setTab] = useState('metas')
   return (
     <div className="vt-stack">
       <div className="cl-pagehead"><h1>Administración</h1></div>
       <div className="cl-tabs" role="tablist">{pestanas.map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
-      {tab === 'metas' && <Metas />}{tab === 'catalogo' && <Catalogo />}{tab === 'reglas' && <Reglas />}{tab === 'usuarios' && <Usuarios />}{tab === 'odoo' && <Conexion />}
+      {tab === 'metas' && <Metas />}{tab === 'catalogo' && <Catalogo />}{tab === 'reglas' && <Reglas />}{tab === 'erp' && <OtroErp />}{tab === 'usuarios' && <Usuarios />}{tab === 'odoo' && <Conexion />}
     </div>
   )
 }

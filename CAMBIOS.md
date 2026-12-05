@@ -27,3 +27,8 @@ Nueva pestana Reporte: periodos por rango o meses sueltos, comparacion contra pe
 - Cada reporte abre con una conclusion en una frase (Titular) y una linea de para que sirve; chips con los filtros aplicados.
 - Filtros se aplican solos (con retardo al teclear); meses en listas en espanol; se conserva lo mostrado (atenuado) mientras carga; Reintentar en errores; la lista elegida se recuerda.
 - Graficas nuevas: barras horizontales con marca del periodo anterior, monto, peso y variacion en palabras (Categorias, Clientes por zona); avance contra meta (Cumplimiento); sparklines en KPI; tendencia con promedio, maximo/minimo y foco por teclado.
+
+## Otro ERP (importacion de ventas)
+- Administracion > Otro ERP: carga del Excel, lo cargado por sociedad y mes (con borrar), vendedores por asignar y equivalencias editables.
+- Filtro "Ventas intercompanias: No contar / Contar" junto a los demas filtros (se recuerda en la sesion y se manda como ?interco=1).
+- Cumplimiento compara solo a quienes tienen meta y avisa cuanto vendio quien no la tiene.
